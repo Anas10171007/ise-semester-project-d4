@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manual Meter Reading — Slice 04</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header>
+    <h1>Manual Meter Reading</h1>
+    <p class="slice-status">Slice 04 — manually entered readings; validation; actual cycle-to-date consumption (D-19). No domain logic in this view.</p>
+    <nav aria-label="Primary"><a href="/">Dashboard</a> · <a href="/cycles">Billing Cycle</a> · <a href="/settings">Household &amp; Provider</a></nav>
+  </header>
+
+  <main id="main">
+    {% if active %}
+    {% set c = active.cycle %}
+    <section aria-labelledby="cycle-heading">
+      <h2 id="cycle-heading">Active billing cycle</h2>
+      <p><strong>{{ c.cycle_label or c.cycle_id }}</strong> — {{ c.start_date }} → {{ c.end_date }} (end date = last day, inclusive)</p>
+      <p>Meter baseline(s):
+        {% for b in active.meter_baselines %}
+          <code>{{ b.meter_id }}</code> opening <strong>{{ b.opening_reading }}</strong> (entered; not a projection) on {{ b.baseline_date }}{% if not loop.last %}; {% endif %}
+        {% endfor %}
+      </p>
+    </section>
+
+    <section aria-labelledby="entry-heading">
+      <h2 id="entry-heading">Enter a reading</h2>
+      <p class="note">Manual entry only. <strong>Entered Meter Readings</strong> are actual, not projections (CON-03). No real-time monitoring; no OCR; no auto-fill.</p>
+      <form method="post" action="/readings" aria-label="Enter meter reading">
+        <p>
+          <label for="reading_value">Reading value <em>(required, numeric, not negative; entered meter reading)</em></label><br>
+          <input type="text" id="reading_value" name="reading_value" placeholder="e.g. 1085" required>
+        </p>
+        <p>
+          <label for="reading_date">Reading date <em>(required, YYYY-MM-DD; within cycle start–end)</em></label><br>
+          <input type="text" id="reading_date" name="reading_date" placeholder="2026-01-15" required>
+        </p>
+        <p>
+          <label for="meter_id">Meter ID <em>(optional if one baseline; must match a cycle meter)</em></label><br>
+          <input type="text" id="meter_id" name="meter_id" value="{{ active.meter_baselines[0].meter_id if active.meter_baselines else '' }}">
+        </p>
+        <p>
+          <label for="note">Note <em>(optional)</em></label><br>
+          <input type="text" id="note" name="note" placeholder="optional note">
+        </p>
+        <button type="submit">Add reading</button>
+      </form>
+      <p class="note">A <strong>reading lower than the previous accepted reading</strong> on the same meter + cycle will require confirmation / possible meter replacement in <strong>Slice 06</strong> (not in this slice); invalid readings are rejected and never overwrite accepted readings.</p>
+    </section>
+
+    <section aria-labelledby="consumption-heading">
+      <h2 id="consumption-heading">Actual cycle-to-date consumption</h2>
+      {% if consumption.status == "available" %}
+        <p><strong>{{ consumption.consumed_to_date }}</strong> units — <em>actual recorded consumption</em>, not a forecast (CON-03).</p>
+        <p class="note">latest reading {{ consumption.latest_reading_value }} on {{ consumption.latest_reading_date }} − opening baseline {{ consumption.opening_reading }} (meter <code>{{ consumption.meter_id }}</code>); readings: {{ consumption.reading_count }}. Not a projection.</p>
+      {% else %}
+        <p><strong>unavailable</strong> — {{ consumption.reason }}. No value is invented; not a forecast (D-19).</p>
+      {% endif %}
+    </section>
+    {% else %}
+    <section aria-labelledby="nocycle-heading">
+      <h2 id="nocycle-heading">No active billing cycle</h2>
+      <p>Create a billing cycle + meter baseline first (<a href="/cycles">Billing Cycle Setup</a>); then enter readings. Nothing is invented.</p>
+    </section>
+    {% endif %}
+
+    <section aria-labelledby="history-heading">
+      <h2 id="history-heading">Reading history — Entered Meter Readings</h2>
+      <p class="note">Accepted manual readings preserved with cycle + meter IDs; never overwritten; not projections (BR-21, CON-03, NFR-04).</p>
+      <table>
+        <caption>Entered Meter Readings</caption>
+        <thead><tr><th scope="col">Date</th><th scope="col">Value</th><th scope="col">Meter</th><th scope="col">Cycle</th><th scope="col">Note</th><th scope="col">Status</th></tr></thead>
+        <tbody>
+          {% for r in history %}
+          <tr>
+            <td>{{ r.reading_date }}</td>
+            <td><strong>{{ r.reading_value }}</strong></td>
+            <td><code>{{ r.meter_id }}</code></td>
+            <td><code>{{ r.cycle_id }}</code></td>
+            <td>{{ r.note or "" }}</td>
+            <td>{{ r.reading_status }} · {{ r.value_label }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section aria-labelledby="notices-heading">
+      <h2 id="notices-heading">Status &amp; constraints</h2>
+      <ul>
+        <li>Manual readings only; no smart-meter; no OCR; no real-time monitoring; no forecast in this slice; actual ≠ forecast (CON-03).</li>
+        <li>Reject missing / non-numeric / negative / invalid-date / out-of-cycle readings; prior valid readings remain untouched (BR-07(a), BR-21, EC-03, EC-06).</li>
+        <li>Actual cycle-to-date consumption owned by Reading Management (D-19); returns "unavailable" rather than inventing; not derived in UI/workflows.</li>
+        <li>One-way Reading → Baseline; no reverse; no auth; in-app only.</li>
+      </ul>
+    </section>
+  </main>
+  <footer><p>Slice 04. No domain logic in UI; coordination via application-workflows.</p></footer>
+</body>
+</html>

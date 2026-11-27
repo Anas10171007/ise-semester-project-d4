@@ -172,3 +172,39 @@ async def start_new_cycle_route(request: Request) -> RedirectResponse:
         baseline_date=_first(form, "baseline_date"),
     )
     return RedirectResponse(url="/cycles", status_code=303)
+
+
+# ---------------------------------------------------------------------------
+# Slice 04 — Manual Meter-Reading Entry + Reading History (CON-03)
+# Presentation/view composition ONLY; no domain rules; no direct DB; no SQL;
+# validation + accepted readings + actual consumption (D-19) are owned by
+# Reading Management via application-workflows/ (ADR-006/007); NOT derived here.
+# ---------------------------------------------------------------------------
+
+@app.get("/readings", response_class=HTMLResponse)
+def readings_page(request: Request) -> HTMLResponse:
+    """Manual Reading Entry + Reading History; Entered Meter Readings (CON-03); actual vs not-forecast."""
+
+    active = workflows.get_active_billing_cycle(_db_path())
+    cycle_id = active["cycle"]["cycle_id"] if active else None
+    history = workflows.get_reading_history(_db_path(), cycle_id=cycle_id)
+    consumption = workflows.get_actual_cycle_to_date_consumption(_db_path(), cycle_id=cycle_id)
+    return templates.TemplateResponse(
+        request, "readings.html",
+        {"active": active, "history": history, "consumption": consumption},
+    )
+
+
+@app.post("/readings")
+async def submit_reading_route(request: Request) -> RedirectResponse:
+    """Submit a manual reading. No domain logic here; rejected invalid -> 400 (nothing persisted)."""
+
+    form = parse_qs((await request.body()).decode("utf-8"), keep_blank_values=True)
+    workflows.submit_reading(
+        _db_path(),
+        reading_value=_first(form, "reading_value"),
+        reading_date=_first(form, "reading_date"),
+        meter_id=_first(form, "meter_id") or None,
+        note=_first(form, "note") or None,
+    )
+    return RedirectResponse(url="/readings", status_code=303)

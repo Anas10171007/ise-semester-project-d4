@@ -86,4 +86,37 @@ Append-only log. One entry per completed slice. Records slice ID, requirements, 
     - Architecture conformance PASS.
   - Real uvicorn boot + httpx + sqlite3 (clean DB): `SERVER_READY=True`, `GET_CYCLES_200=True`, `CREATE_C1_303=True`, `START_NEW_303=True`, `BOTH_CYCLES=True`, `C1_ARCHIVED=True`, `INVALID_400=True`, `MISSING_400=True`, `CYCLES=[Cycle1 archived, Cycle2 active]`, `METERS=2`, `ACTIVE=Cycle 2`, `WARN_ARMED=0 triggered`, `ROOT_200=True`; clean uvicorn. PASS.
 - **Not run / not claimed:** no reading/forecast/threshold-CRUD; no NFR; no acceptance-test execution; no human usability test.
-- **Conflict flagged (not silently resolved):** checklist says reject `end_date <= start_date` AND test a 1-day-cycle boundary; `end_date` last-day-inclusive makes a same-day 1-day cycle `end==start`, which `end_date <= start_date` rejects. Chosen: reject `end_date <= start_date`; minimum inclusive cycle = end==start+1day; boundary tested. Human review requested (accept 1-day `end==start` would require rejecting only `end_date < start_date`, conflicting with literal `end_date <= start_date`)."
+- **Conflict flagged (not silently resolved):** checklist says reject `end_date <= start_date` AND test a 1-day-cycle boundary; `end_date` last-day-inclusive makes a same-day 1-day cycle `end==start`, which `end_date <= start_date` rejects. Chosen: reject `end_date <= start_date`; minimum inclusive cycle = end==start+1day; boundary tested. Human review requested (accept 1-day `end==start` would require rejecting only `end_date < start_date`, conflicting with literal `end_date <= start_date`).
+
+---
+
+## Slice 03 — Human review: ACCEPTED + date-boundary decision confirmed
+
+- **Date:** 2026-11-27
+- **Decision (human):** Slice 03 ACCEPTED. Baseline Management, meter baselines, atomic BR-09 + BR-18 new-cycle reset, EC-02/EC-36/EC-12, persistence, tests, living artifacts (plan-v03.md + this log) confirmed.
+- **Date-boundary decision (team-confirmed):** **strictly reject `end_date <= start_date`; require `end_date >= start_date + 1 day` for inclusive billing cycles.** This resolves the flagged conflict in favor of literal `end_date <= start_date` rejection; `end_date` = last day inclusive; minimum accepted cycle length = 1 day via `end == start + 1 day` (not `end == start`). Matches Slice 03 implementation; PRD not rewritten; nothing invented.
+- **Honesty preserved:** no readings (Slice 04)/forecasts (Slice 07)/full Threshold (Slice 09)/meter-replacement (Slice 06); no NFR claimed; PRD OQs remain open; ADR-009 working decisions as ratified; no test claimed beyond retained outputs.
+- **Next:** Slice 04 (human-authorized).
+
+---
+
+## Slice 04 — Manual Meter-Reading Entry, Validation & Actual Consumption Derivation (`FR-01`, `FR-05.1`, `FR-05.2`, `FR-11.1`, `FR-11.5`, `BR-07(a)`, `BR-21`, `D-19`, `EC-03`, `EC-06`)
+
+- **Slice ID:** 04
+- **Mode:** AFK (single slice; human review required before Slice 05; no interactive clarification; nothing silently resolved).
+- **Requirements / ADRs:** FR-01, FR-05.1, FR-05.2, FR-11.1, FR-11.5, FR-06.3, FR-11.4, FR-07.3; BR-07(a), BR-21, BR-16; CON-03, CON-04; D-19; EC-03, EC-06; OQ-03/OQ-14 working per ratified ADR-009. ADR-001/002/003/004/005/006/007/**ADR-009 accepted**. **No forecasting (Slice 07); no BR-07(b) lower-reading pending (Slice 06); no bill-image (Slice 05); no target (Slice 12); no cycle-to-cycle diff (Slice 14); no invented rules; PRD not rewritten; PRD OQs remain open; no new tech; no auth; no OCR; no scheduler.**
+- **Plan snapshot:** `docs/plans/plan-v04.md` (v04).
+- **Architecture:** vertical slice UI→workflows→published-interface→internal→SQLite→tests; Reading owns `reading`; **one-way Reading→Baseline (published); no reverse**; no cross-module FK; no reading table for other modules; no domain rules in workflows/UI; **D-19 derivation owned by Reading Management, NOT workflows/UI; never forecast; `unavailable` not invented**; insert-only; atomic; nothing overwritten; no scenario mixing.
+- **Tests run (actual):**
+  - `python -m pytest -v` -> **PASS, 125 passed, 1 warning in ~4.8s** (Python 3.14.0, pytest 9.2.0). 8 conformance + 13 slice-01 + 23 slice-02 + 43 slice-03 + 38 slice-04. Warning = third-party StarletteDeprecationWarning (httpx2).
+  - `python -m pytest tests/slice_04 -v` -> **38 passed**.
+    - Functional FR-01/05.1/05.2/11.1/11.5/06.3/07.3/BR-07a/BR-21/CON-03/D-19 + UI + PRG + 400.
+    - **D-19 1000 + 1085 -> 85.0**; latest-not-sum; baseline preserved; `consumed_to_date`; not forecast; not in workflows/UI; `unavailable` fallbacks.
+    - EC-03/EC-06 + EP/BVA negative: non-numeric; negative; missing; NaN/inf; invalid ISO; out-of-cycle `[start,end]`; unknown meter; no active cycle; **nothing inserted; prior valid untouched; actual unchanged; no forecast; no partial**; boundaries inclusive; zero allowed; no cross-module FK.
+    - Architecture conformance PASS (no cross-module internal; no Baseline->Reading; no DB/SQL in delivery; app-workflows infra-only; no forbidden libs).
+  - Real uvicorn boot + httpx + sqlite3 (clean DB): `SERVER_READY=True`, `GET_READINGS_200=True`, `POST_READING_303=True`, `READING_SHOWN=True`, `CONSUMPTION_85=True`, `ENTERED_LABEL=True`, `NOT_FORECAST=True`, `NEG_400=True`, `NONNUM_400=True`, `OUT_OF_CYCLE_400=True`, `STILL_85=True`, `READING_ROWS=1`, `OPENING_PRESERVED=1000.0`, `NO_FK=[]`, `ROOT_200=True`; clean uvicorn. PASS.
+- **Not run / not claimed:** no forecasting/threshold/lower-reading-pending/bill-image; no NFR; no acceptance-test execution; no human usability test.
+- **Conflict / honesty flagged (not silently resolved):**
+  1. **D-19 derivation rule:** PRD D-19 ownership only; exact rule + cycle start + no-defensible-opening remain OQ-03/OQ-17 in PRD; slice-04 working per checklist + ratified ADR-009; `unavailable`; not claimed final; PRD not rewritten; human validation requested.
+  2. **BR-07(b):** lower reading not silently accepted in PRD; **Slice 04 = BR-07(a) only; BR-07(b) pending + meter replacement = Slice 06**; not claimed; not silently resolved; slice ordering.
+- **Next:** Slice 05 (human-authorized)."

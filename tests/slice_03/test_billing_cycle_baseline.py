@@ -397,6 +397,7 @@ def test_no_mandatory_threshold_or_full_threshold_crud_added_in_slice03(db_path)
             "app_schema_migrations", "app_module_registry", "household_profile",
             "billing_provider_catalog", "billing_provider_profile",
             "baseline_cycle", "baseline_meter", "threshold_warning_state",
+            "reading",  # Slice 04 Reading Management owns `reading`; no reading table in Baseline/Threshold
         }
         assert not any("threshold_config" in t or t == "threshold" for t in tables)
     finally:

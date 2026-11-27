@@ -109,6 +109,8 @@ def test_only_expected_tables_created(tmp_db_path: Path):
         "baseline_cycle",
         "baseline_meter",
         "threshold_warning_state",
+        # Slice 04:
+        "reading",
     }
 
 

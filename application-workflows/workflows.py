@@ -143,7 +143,7 @@ def get_root_dashboard_state(db_path: str | Path) -> dict:
 
     return {
         "title": "Household Electricity Consumption Forecasting Application",
-        "slice": "Slice 03 — household/provider + billing-cycle/meter-baseline + new-cycle reset implemented; no readings/forecasts/thresholds/scenarios/verified tariffs yet",
+        "slice": "Slice 04 — household/provider + billing-cycle/meter-baseline + new-cycle reset + manual readings + actual consumption (D-19); no forecasts/thresholds/scenarios/verified tariffs yet",
         "architecture": "Modular Monolith (ADR-001); 10 domain modules; in-process published interfaces (ADR-004)",
         "module_count": len(modules_view),
         "modules": modules_view,
@@ -468,5 +468,83 @@ def get_cycle_timing(db_path: str | Path, cycle_id: str, as_of_date=None) -> dic
     connection = _connect(db_path)
     try:
         return baseline.compute_cycle_timing(connection, cycle_id, as_of_date=as_of_date)
+    finally:
+        connection.close()
+
+
+# ---------------------------------------------------------------------------
+# Slice 04 — Manual Meter-Reading Entry, Validation & Actual Consumption (D-19)
+# (FR-01, FR-05.1, FR-05.2, FR-11.1, FR-11.5, FR-06.3, BR-07(a), BR-21, D-19,
+#  CON-03, CON-04, EC-03, EC-06; OQ-03/OQ-14 per ADR-009)
+#
+# Cross-module COORDINATION ONLY through published interfaces (ADR-006).
+# NO domain business rules here. Reading Management owns reading validation +
+# accepted readings + actual consumption (D-19) + one-way Reading->Baseline;
+# NOTHING reading-related derived in this layer or in Delivery Boundary;
+# no forecast values; no reverse Baseline->Reading; no new module.
+# ---------------------------------------------------------------------------
+
+def _reading_module():
+    return get_module_interface("reading_management")
+
+
+def submit_reading(
+    db_path: str | Path,
+    *,
+    reading_value,
+    reading_date,
+    meter_id: str | None = None,
+    note: str | None = None,
+    cycle_id: str | None = None,
+    reading_id: str | None = None,
+) -> dict:
+    """Coordinate manual reading submission; validation + acceptance owned by Reading Management.
+
+    BR-07(a)/BR-21: invalid reading rejected; nothing persisted; prior valid
+    readings untouched; no forecast update. ONE atomic insert. No domain rule.
+    """
+
+    db_path = Path(db_path)
+    initialize_application(db_path)
+    reading = _reading_module()
+    connection = _connect(db_path)
+    try:
+        with connection:
+            result = reading.submit_reading(
+                connection,
+                reading_value=reading_value,
+                reading_date=reading_date,
+                meter_id=meter_id,
+                note=note,
+                cycle_id=cycle_id,
+                reading_id=reading_id,
+            )
+    finally:
+        connection.close()
+    return result
+
+
+def get_reading_history(db_path: str | Path, *, cycle_id: str | None = None, meter_id: str | None = None) -> list[dict]:
+    db_path = Path(db_path)
+    initialize_application(db_path)
+    reading = _reading_module()
+    connection = _connect(db_path)
+    try:
+        return reading.list_reading_history(connection, cycle_id=cycle_id, meter_id=meter_id)
+    finally:
+        connection.close()
+
+
+def get_actual_cycle_to_date_consumption(
+    db_path: str | Path, *, cycle_id: str | None = None, meter_id: str | None = None
+) -> dict:
+    """D-19 via Reading Management published interface. NOT derived here. NOT forecast."""
+
+    db_path = Path(db_path)
+    initialize_application(db_path)
+    reading = _reading_module()
+    connection = _connect(db_path)
+    try:
+        return reading.get_actual_cycle_to_date_consumption(connection, cycle_id=cycle_id, meter_id=meter_id)
     finally:
         connection.close()

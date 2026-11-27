@@ -90,7 +90,7 @@ Next Checkmark to Execute After Approval:
     - *Functional:* Create Cycle 1 -> start Cycle 2 -> Cycle 1 history stays intact, Cycle 2 starts with 0 carried-over consumption, and warning states reset to `armed`.
     - *Negative & BVA:* Reject missing dates (`EC-02`, `EC-36`), reject `end_date <= start_date`, and test boundary dates (e.g., 1-day cycle, cycle ending today = 0 remaining days).
 
-- [ ] **Slice 04: Manual Meter-Reading Entry, Validation & Actual Consumption Derivation (`FR-01`, `FR-05.1`, `FR-05.2`, `FR-11.1`, `FR-11.5`, `BR-07(a)`, `BR-21`, `D-19`, `EC-03`, `EC-06`)**
+- [x] **Slice 04: Manual Meter-Reading Entry, Validation & Actual Consumption Derivation (`FR-01`, `FR-05.1`, `FR-05.2`, `FR-11.1`, `FR-11.5`, `BR-07(a)`, `BR-21`, `D-19`, `EC-03`, `EC-06`)**
   - **Scope & Deliverables:**
     - Implement `Reading Management` (`published-interface/` + `internal/`) to accept manual meter readings (`reading_value`, `reading_date`, optional note) tied to the active cycle and meter baseline.
     - Enforce the one-way dependency `Reading Management -> Baseline Management` (`ADR-002`, `D-09`): `Reading Management` fetches active cycle/baseline info from `Baseline Management` to validate reading dates and derive actual cycle-to-date consumption (`D-19`), returning `"unavailable"` rather than inventing numbers when no valid opening baseline exists.

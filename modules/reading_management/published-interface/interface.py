@@ -1,19 +1,44 @@
 """Published interface — Reading Management.
 
 Cross-module access goes through this file only; ``internal/`` is private.
-Slice 01 scaffold: no domain logic, no owned tables yet.
 Owns manual meter-reading entry, validation, accepted readings and reading
-history; derives actual cycle-to-date consumption and the cycle-to-cycle
-consumption difference (D-19, D-26) and target-progress figures (D-28).
+history; derives actual cycle-to-date consumption, the cycle-to-cycle
+consumption difference (D-19, D-26 — cycle-to-cycle in Slice 14) and target
+progress figures (D-28 — Slice 12). Slice 04 implements manual readings +
+BR-07(a) + D-19 actual cycle-to-date. Does NOT calculate forecasts or own
+billing-cycle/meter baselines.
+
 ONE-WAY dependency: Reading Management requests baseline information through
 Baseline Management's published interface; Baseline Management must NOT depend
-back on Reading Management (ADR-002, D-09, ADR-004).
-Does NOT calculate forecasts or own billing-cycle/meter baselines.
+back on Reading Management (ADR-002, D-09, ADR-004). Cross-module reading+
+baseline workflows are coordinated by Application Workflows.
+
+Slice 04 (FR-01, FR-05.1, FR-05.2, FR-11.1, FR-11.5, FR-06.3, BR-07(a),
+BR-21, CON-03, CON-04, D-19, EC-03, EC-06; OQ-03/OQ-14 per ADR-009):
+- accept manual reading `reading_value` (numeric, non-negative, not missing),
+  `reading_date` (ISO; within [cycle.start_date, cycle.end_date]), optional
+  `note`, tied to active `cycle_id` + `meter_id` baseline;
+- reject missing / non-numeric / negative / invalid-date / out-of-cycle /
+  unknown-meter / no-active-cycle; **invalid reading does NOT replace/overwrite
+  accepted readings; prior valid readings remain; does not update forecast**
+  (BR-07(a), BR-21, FR-05.2, EC-03, EC-06); nothing invented;
+- **D-19** actual cycle-to-date consumption by Reading Management using baseline
+  from Baseline Management; returns `"unavailable"` when no valid opening
+  baseline or no accepted reading; NEVER forecast values; NOT derived in
+  Application Workflows/Delivery Boundary;
+- readings labeled **Entered Meter Readings** (CON-03); reading history
+  preserved with cycle/meter ids; no real-time monitoring; no OCR; no scheduler.
+- Lower-reading interception + meter replacement = Slice 06 (BR-07(b), BR-10);
+  NOT in Slice 04.
 """
 
 from __future__ import annotations
 
 import sqlite3
+from datetime import date
+
+from modules.baseline_management import interface as _baseline
+from modules.reading_management.internal import repository as _repo
 
 MODULE_NAME = "reading_management"
 DISPLAY_NAME = "Reading Management"
@@ -25,16 +50,174 @@ RESPONSIBILITY = (
     "Does not calculate forecasts or own baselines."
 )
 
-OWNED_TABLES: tuple[str, ...] = ()  # Slice 01: no owned domain tables yet.
-PERSISTENCE_STATUS = "No owned domain tables in Slice 01; schema hook reserved."
+OWNED_TABLES: tuple[str, ...] = (_repo.TABLE,)  # reading
+PERSISTENCE_STATUS = (
+    "Slice 04: owns `reading` (accepted manual readings; insert-only; no "
+    "cross-module FK; CON-03); BR-07(a); D-19; Slice 06 adds BR-07(b)."
+)
 
 DEPENDS_ON = ("baseline_management",)  # one-way, published interface only
+VALUE_LABEL_ENTERED = "Entered Meter Reading"
+UNAVAILABLE = _repo.UNAVAILABLE
+
+# D-19 ownership restated; PRD notes derivation-rule details remain OQ-03/OQ-17 in PRD;
+# slice-04 working per checklist + ratified ADR-009.
+ACTUAL_CONSUMPTION_RULE = (
+    "cycle_to_date_consumption = latest accepted reading on active meter within "
+    "cycle MINUS baseline opening_reading (baseline from Baseline Management); "
+    "no reading => unavailable; no valid opening baseline => unavailable; "
+    "never invented; never forecast."
+)
 
 
 def initialize_schema(connection: sqlite3.Connection) -> None:
-    """Create/upgrade module-owned tables in the shared DB. Slice 01 no-op."""
+    """Create/upgrade module-owned tables in the shared DB (idempotent)."""
 
-    return None
+    _repo.initialize_schema(connection)
+
+
+def submit_reading(
+    connection: sqlite3.Connection,
+    *,
+    reading_value,
+    reading_date,
+    meter_id: str | None = None,
+    note: str | None = None,
+    cycle_id: str | None = None,
+    reading_id: str | None = None,
+) -> dict:
+    """Validate + accept a manual reading. BR-07(a)/BR-21: invalid => reject; nothing overwritten.
+
+    ONE-WAY: uses Baseline Management published interface for active cycle +
+    baseline to validate date range + meter + opening baseline. FR-11.1 valid
+    reading at any point in active cycle. FR-11.5 invalid not treated as valid.
+    """
+
+    # --- reading value ---
+    value = _repo._parse_reading_value(reading_value)
+
+    # --- reading date (ISO; within cycle) ---
+    reading_day = _repo._parse_iso_date(reading_date, "reading_date")
+
+    # --- active cycle (Baseline Management published; one-way) ---
+    if cycle_id is None:
+        cycle = _baseline.get_active_cycle(connection)
+    else:
+        cycle = _baseline.get_cycle(connection, cycle_id)
+    if cycle is None:
+        raise ValueError("No active billing cycle / valid baseline; request baseline information first (EC-36); cannot tie reading to a cycle.")
+
+    cycle_id = cycle["cycle_id"]
+    start = date.fromisoformat(cycle["start_date"])
+    end = date.fromisoformat(cycle["end_date"])
+    if not (start <= reading_day <= end):
+        raise ValueError(
+            f"reading_date {reading_day.isoformat()} outside [cycle.start_date {start.isoformat()}, cycle.end_date {end.isoformat()}]; "
+            "reading dates outside the active cycle are rejected (EC-03, EC-06; OQ-03/OQ-14 per ADR-009). Prior valid readings untouched."
+        )
+
+    # --- meter baseline match (Baseline Management published; one-way) ---
+    baselines = _baseline.list_meter_baselines(connection, cycle_id)
+    if not baselines:
+        raise ValueError("No valid meter baseline for active cycle; request baseline information (EC-36); nothing invented.")
+    meter = (meter_id or "").strip() if isinstance(meter_id, str) else meter_id
+    if meter in (None, ""):
+        if len(baselines) == 1:
+            meter = baselines[0]["meter_id"]
+        else:
+            raise ValueError("Missing required meter_id; multiple meter baselines exist; specify meter.")
+    matching = [b for b in baselines if b["meter_id"] == meter]
+    if not matching:
+        raise ValueError(f"Unknown meter_id {meter!r} for active cycle; no matching meter baseline (FR-06.3, BR-21).")
+
+    # note optional; no invented content
+    clean_note = None if note is None else str(note)
+
+    # insert-only accepted; never overwrites; prior untouched
+    return _repo.insert_accepted_reading(
+        connection,
+        cycle_id=cycle_id,
+        meter_id=meter,
+        reading_value=value,
+        reading_date=reading_day.isoformat(),
+        note=clean_note,
+        reading_id=reading_id,
+    )
+
+
+def list_reading_history(
+    connection: sqlite3.Connection,
+    *,
+    cycle_id: str | None = None,
+    meter_id: str | None = None,
+) -> list[dict]:
+    """Accepted reading history with cycle/meter ids; CON-03 entered readings; never rewritten."""
+
+    return _repo.list_readings(connection, cycle_id=cycle_id, meter_id=meter_id)
+
+
+def get_reading(connection: sqlite3.Connection, reading_id: str) -> dict | None:
+    return _repo.get_reading(connection, reading_id)
+
+
+def get_actual_cycle_to_date_consumption(
+    connection: sqlite3.Connection,
+    *,
+    cycle_id: str | None = None,
+    meter_id: str | None = None,
+) -> dict:
+    """D-19: actual cycle-to-date consumption from accepted readings + baseline.
+
+    Owned by Reading Management; baseline from Baseline Management; one-way.
+    Returns `"unavailable"` (not an invented number) when no active cycle, no
+    valid opening baseline, or no accepted reading. NEVER forecast values;
+    NOT computed in Application Workflows/Delivery Boundary.
+    """
+
+    # active cycle
+    if cycle_id is None:
+        cycle = _baseline.get_active_cycle(connection)
+    else:
+        cycle = _baseline.get_cycle(connection, cycle_id)
+    if cycle is None:
+        return {"status": UNAVAILABLE, "reason": "no active billing cycle / valid baseline", "consumed_to_date": None, "value_label": "actual recorded consumption"}
+    cycle_id = cycle["cycle_id"]
+
+    baselines = _baseline.list_meter_baselines(connection, cycle_id)
+    if not baselines:
+        return {"status": UNAVAILABLE, "reason": "no valid opening baseline (meter baseline missing)", "consumed_to_date": None, "cycle_id": cycle_id, "value_label": "actual recorded consumption"}
+
+    # choose meter
+    meter = meter_id or baselines[0]["meter_id"]
+    matching = [b for b in baselines if b["meter_id"] == meter]
+    if not matching:
+        return {"status": UNAVAILABLE, "reason": f"no valid opening baseline for meter {meter!r}", "consumed_to_date": None, "cycle_id": cycle_id, "meter_id": meter, "value_label": "actual recorded consumption"}
+    baseline_info = matching[0]
+    opening = baseline_info["opening_reading"]
+    if opening is None:
+        return {"status": UNAVAILABLE, "reason": "no valid opening_reading baseline", "consumed_to_date": None, "cycle_id": cycle_id, "meter_id": meter, "value_label": "actual recorded consumption"}
+
+    readings = _repo.list_readings(connection, cycle_id=cycle_id, meter_id=meter)
+    if not readings:
+        return {"status": UNAVAILABLE, "reason": "no accepted reading recorded yet in active cycle", "consumed_to_date": None, "cycle_id": cycle_id, "meter_id": meter, "opening_reading": opening, "value_label": "actual recorded consumption"}
+
+    latest = readings[-1]
+    consumed = float(latest["reading_value"]) - float(opening)
+    return {
+        "status": "available",
+        "consumed_to_date": consumed,                    # D-28 name
+        "actual_cycle_to_date_consumption": consumed,    # explicit
+        "cycle_to_date_consumption": consumed,           # explicit
+        "consumption": consumed,
+        "cycle_id": cycle_id,
+        "meter_id": meter,
+        "opening_reading": opening,
+        "latest_reading_value": latest["reading_value"],
+        "latest_reading_date": latest["reading_date"],
+        "reading_count": len(readings),
+        "value_label": "actual recorded consumption",     # CON-03; never forecast
+        "is_forecast": False,
+    }
 
 
 def status() -> dict:
@@ -47,5 +230,6 @@ def status() -> dict:
         "published_interface": "modules.reading_management.published-interface/interface.py",
         "owned_tables": list(OWNED_TABLES),
         "depends_on": list(DEPENDS_ON),
-        "slice01_scaffold": True,
+        "slice01_scaffold": False,
+        "slice04_implemented": True,
     }
