@@ -399,6 +399,8 @@ def test_no_mandatory_threshold_or_full_threshold_crud_added_in_slice03(db_path)
             "baseline_cycle", "baseline_meter", "threshold_warning_state",
             "reading",  # Slice 04 Reading Management owns `reading`; no reading table in Baseline/Threshold
             "reading_attachment",  # Slice 05 Reading Management owns reference attachments
+            "forecast_current",  # Slice 07 Forecasting Engine owns current forecast
+            "history_forecast",  # Slice 07 History Management owns historical forecasts
         }
         assert not any("threshold_config" in t or t == "threshold" for t in tables)
     finally:

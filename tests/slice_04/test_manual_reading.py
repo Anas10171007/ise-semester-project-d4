@@ -159,14 +159,15 @@ def test_actual_not_derived_in_workflow_or_uses_forecast(db_path):
     _make_cycle(db_path, meter="MTR-1", opening=1000)
     workflows.submit_reading(db_path, reading_value=1085, reading_date="2026-01-15", meter_id="MTR-1")
     out = workflows.get_actual_cycle_to_date_consumption(db_path, cycle_id="c1", meter_id="MTR-1")
-    # no forecast table touched; actual only
+    # D-19 not derived from any forecast; reading has no forecast columns; actual only (Slice 07 adds a separate forecast table but D-19 doesn't read it)
     conn = sqlite3.connect(str(db_path))
     try:
-        tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
-        assert not any("forecast" in t for t in tables)
+        cols = [r[1] for r in conn.execute("PRAGMA table_info(reading)").fetchall()]
+        assert not any("forecast" in c for c in cols)
+        reading_count_before = conn.execute("SELECT COUNT(*) FROM reading").fetchone()[0]
     finally:
         conn.close()
-    assert out["is_forecast"] is False
+    assert out["is_forecast"] is False and reading_count_before >= 1
 
 
 # ---------- BR-07(a) / BR-21 invalid rejection; nothing overwritten ----------

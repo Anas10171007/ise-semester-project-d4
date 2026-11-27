@@ -141,7 +141,8 @@ def test_pending_does_not_alter_actual_or_trigger_recalculation(db_path):
     after_counts = _tables_snapshot(db_path)
     # accepted reading count unchanged; pending added only to `reading`; no forecast/baseline change
     assert after_counts["baseline_meter"] == before_counts["baseline_meter"]
-    assert not any("forecast" in t for t in after_counts)
+    assert after_counts.get("forecast_current", 0) == before_counts.get("forecast_current", 0)
+    assert after_counts.get("history_forecast", 0) == before_counts.get("history_forecast", 0)
     assert after_counts.get("reading_attachment", 0) == before_counts.get("reading_attachment", 0)
 
 
@@ -303,11 +304,12 @@ def test_no_silent_accept_and_no_forecast_update(db_path):
     _submit(db_path, 1200)
     before = _tables_snapshot(db_path)
     _submit(db_path, 150, date="2026-01-20")  # pending
-    # no forecast table; no accepted reading added; baseline unchanged
+    # no forecast update; no accepted reading added; baseline unchanged
     conn = sqlite3.connect(str(db_path))
     try:
-        tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
-        assert not any("forecast" in t for t in tables)
+        fc = conn.execute("SELECT COUNT(*) FROM forecast_current").fetchone()[0]
+        hf = conn.execute("SELECT COUNT(*) FROM history_forecast").fetchone()[0]
+        assert fc == 0 and hf == 0  # pending does not trigger recalculation / no forecast stored
     finally:
         conn.close()
     assert len(_accepted(db_path)) == 1

@@ -181,4 +181,35 @@ Append-only log. One entry per completed slice. Records slice ID, requirements, 
   - Real uvicorn boot + httpx + sqlite3 (clean DB): `SERVER_READY=True`, `PENDING_SHOWN=True`, `TWO_CHOICES=True`, `NOT_AUTO_CHOSEN=True`, `CORRECTED_1250=True`, `PENDING_CLEARED=True`, `OLD_METER_ACCEPTED=[1200,1250]`, `PENDING_COUNT=0`, `NEW_METER_MTR2=True`, `BASELINES=[(MTR-1,1000),(MTR-2,50)]`, `OLD_READINGS_INTACT=[1200,1250]`, `NEW_METER_NO_CROSS_SUBTRACT=50`, `PENDING_AFTER=0`, `ROOT_200=True`; clean uvicorn. PASS.
 - **Not run / not claimed:** no forecasting/threshold; no NFR; no acceptance-test execution; no human usability test; G-11 not claimed closed beyond slice; PRD OQs open.
 - **Conflict / honesty flagged (not silently resolved):** PRD OQ-15 replacement details open; slice-6 working per checklist + ratified ADR-009; effect on warnings + remaining-cycle forecast not resolved (Slice-07/09); not claimed final; PRD not rewritten. Slice-4 accepted-reading guarantees preserved; slice-5 image on lower reading reference-only on pending; no OCR.
-- **Next:** Slice 07 (human-authorized)."
+- **Next:** Slice 07 (human-authorized).
+
+---
+
+## Slice 06 — Human review: ACCEPTED
+
+- **Date:** 2026-11-27
+- **Decision (human):** Slice 06 ACCEPTED. BR-07(b) lower-reading pending_confirmation, Correct Typo re-validation, Confirm Meter Replacement + proactive EC-48, BR-10 separate baseline, no cross-meter subtraction, old history preserved, no forecast update, app-workflows coordination, UI, SQLite, tests, living artifacts (plan-v06.md + this log) confirmed. No open question resolved; no test claimed beyond retained outputs.
+- **Next:** Slice 07 (human-authorized).
+
+---
+
+## Slice 07 — Core Forecasting Engine, Mid-Cycle Initial Estimate & Atomic History Handoff (`FR-04`, `FR-11.2`–`11.4`, `FR-12`, `FR-13`, `BR-06`, `BR-12`, `ADR-008`, `EC-01`, `EC-25`, `EC-26`, `EC-41`, `EC-47`)
+
+- **Slice ID:** 07
+- **Mode:** AFK (single slice; human review required before Slice 08; no interactive clarification; nothing silently resolved).
+- **Requirements / ADRs:** FR-04, FR-11.2, FR-11.3, FR-11.4, FR-12, FR-13, FR-11.5; BR-06, BR-12, BR-16, BR-21; CON-01..03; NFR-03; ADR-008; EC-01, EC-25, EC-26, EC-41, EC-47; OQ-17 + OQ-04 ratified per ADR-009 (PRD OQ-17/OQ-04/OQ-16 open); D-19 human-confirmed. ADR-001/002/003/004/006/007/**ADR-008**/**ADR-009 accepted**. **No thresholds (Slice 09); no outdated freshness (Slice 08); no scenario (Slice 10); no invented; no accuracy claim; no scheduler; no external; no new module/tech; PRD not rewritten; PRD OQs remain open; no NFR claimed.**
+- **Plan snapshot:** `docs/plans/plan-v07.md` (v07).
+- **Architecture:** vertical slice UI→workflows→published-interface→internal→SQLite→tests; Forecasting owns `forecast_current` + calc; History owns `history_forecast`; readings+baseline via published; no cross-module internal; no reverse; no rules in workflows/UI; no forecast across cycle/meter; no scenario; **ADR-008 single atomic transaction; rollback; no intermediate/failed; no partial; `unavailable` not stored; previous kept.**
+- **Tests run (actual):**
+  - `python -m pytest -v` -> **PASS, 200 passed, 1 warning in ~11s** (Python 3.14.0, pytest 9.2.0). 8 conformance + 13 slice-01 + 23 slice-02 + 43 slice-03 + 38 slice-04 + 31 slice-05 + 19 slice-06 + 25 slice-07. Warning = third-party StarletteDeprecationWarning (httpx2).
+  - `python -m pytest tests/slice_07 -v` -> **25 passed**.
+    - **OQ-17 numeric:** 2 readings+opening `cycle_to_date=20,rate=1,remaining=5,forecast=25`; opening+1 later basic Low; inclusive+ending-today=0; remaining=1; unrounded.
+    - FR-11.3/EC-01/EC-41/EC-47: no readings `unavailable`; no defensible rate not invented; no active cycle; pending excluded; no cross-meter/cycle; no previous carryover; request; nothing stored on `unavailable`; previous kept.
+    - confidence Low default; vocabulary; not claimed; not suppressing.
+    - FR-13/EC-25/EC-26; FR-12.1/12.2/12.3/12.4 + NFR-03; FR-11.4/BR-21.
+    - **ADR-008:** 2->current; **3rd->prior archived atomically**; no intermediate/failed; `unavailable` nothing stored; **simulated sqlite3.OperationalError during handoff -> rollback; current+history+counts unchanged.**
+    - no scenario. UI `/forecast`. Conformance PASS.
+  - Real uvicorn boot + httpx + sqlite3 (clean DB; as_of=today): `SERVER_READY=True`, `FORECAST_PAGE_200=True`, `LOW_CONFIDENCE=True`, `NOT_ACTUAL=True`, `NOT_REALTIME=True`, `NO_INVENT=True`, `FORECAST_CURRENT=1`, `CURRENT_VAL=(23.0,'Low',20.0,1.0,3)`, `HIST_BEFORE=0`, `HIST_AFTER=1`, `CURRENT_AFTER=1`, `ROOT_200=True`; clean uvicorn. PASS.
+- **Not run / not claimed:** no thresholds; no outdated; no scenario; no NFR-01 measured; no acceptance-test execution; no human usability test; no accuracy claim; nothing invented.
+- **Conflict / honesty flagged (not silently resolved):** OQ-17/OQ-04 PRD-open vs ratified ADR-009 working; D-19 human-confirmed `latest-opening`; slice-4 separate; no invented; no accuracy; PRD not rewritten; `relation_to_200` informational (Slice-09); recent last-two-points rate implemented; no claim PRD-unvalidated nuance.
+- **Next:** Slice 08 (human-authorized)."

@@ -143,7 +143,7 @@ def get_root_dashboard_state(db_path: str | Path) -> dict:
 
     return {
         "title": "Household Electricity Consumption Forecasting Application",
-        "slice": "Slice 06 — household/provider + cycle/baseline + reset + readings + D-19 + reference-only image + BR-07(b) pending + meter replacement; no forecasts/thresholds/scenarios/verified tariffs yet",
+        "slice": "Slice 07 — + core forecasting engine + atomic history handoff (ADR-008); no thresholds/scenarios/verified tariffs yet",
         "architecture": "Modular Monolith (ADR-001); 10 domain modules; in-process published interfaces (ADR-004)",
         "module_count": len(modules_view),
         "modules": modules_view,
@@ -669,6 +669,108 @@ def declare_meter_replacement(
         cycle_id=cycle_id,
         baseline_id=baseline_id,
     )
+
+
+# ---------------------------------------------------------------------------
+# Slice 07 — Core Forecasting Engine, Mid-Cycle Initial Estimate & Atomic
+# History Handoff (FR-04, FR-11.2–11.4, FR-12, FR-13, FR-11.3, BR-06, BR-12;
+# ADR-008; EC-01, EC-25, EC-26, EC-41, EC-47; OQ-17/OQ-04 per ADR-009)
+#
+# Cross-module COORDINATION ONLY through published interfaces (ADR-006).
+# Forecasting Engine owns calculation + current; History Management owns
+# history; readings + baseline via published; **no rules here; no invented
+# numbers; no forecasting across cycle/meter boundary; no scenario.**
+# **ADR-008: when a new forecast replaces current, ONE SQLite transaction
+# archives previous current into History + writes new current into Forecasting;
+# all-or-nothing; never store intermediate/failed/unavailable.**
+# ---------------------------------------------------------------------------
+
+def _forecasting_module():
+    return get_module_interface("forecasting_engine")
+
+
+def _history_module():
+    return get_module_interface("history_management")
+
+
+def recalculate_forecast(
+    db_path: str | Path,
+    *,
+    cycle_id: str | None = None,
+    meter_id: str | None = None,
+    forecast_id: str | None = None,
+    as_of_date=None,
+) -> dict:
+    """Compute + atomically hand off forecast (ADR-008). `unavailable` stores nothing, keeps current.
+
+    1. compute proposal via Forecasting Engine (not stored);
+    2. if not available -> NO current change, NO history write, no invented;
+    3. if available -> ONE transaction: write new current + archive previous current; rollback on any failure.
+    """
+
+    db_path = Path(db_path)
+    initialize_application(db_path)
+    forecasting = _forecasting_module()
+    history = _history_module()
+    connection = _connect(db_path)
+    try:
+        # compute proposal first (not persisted)
+        proposal = forecasting.compute_forecast(connection, cycle_id=cycle_id, meter_id=meter_id, as_of_date=as_of_date)
+        if proposal.get("status") != "available":
+            return {
+                **proposal,
+                "current_updated": False,
+                "history_preserved": False,
+                "atomic": True,
+                "note": "no forecast stored; previous current forecast (if any) remains; nothing invented; no forecast change; defensible inputs required",
+            }
+
+        scope_cycle = proposal["cycle_id"]
+        scope_meter = proposal["meter_id"]
+        previous = forecasting.get_current_forecast(connection, cycle_id=scope_cycle, meter_id=scope_meter)
+        change_explanation = forecasting.build_change_explanation(previous, proposal)
+
+        # ADR-008 single atomic transaction
+        with connection:
+            new_current = forecasting.set_current_forecast(connection, proposal=proposal, forecast_id=forecast_id)
+            history_entry = None
+            if previous is not None:
+                history_entry = history.archive_forecast(connection, current=previous)
+
+        return {
+            **new_current,
+            "status": "available",
+            "change_explanation": change_explanation,
+            "previous_forecast": previous,
+            "history_entry": history_entry,
+            "current_updated": True,
+            "history_preserved": previous is not None,
+            "atomic": True,
+        }
+    finally:
+        connection.close()
+
+
+def get_current_forecast(db_path: str | Path, *, cycle_id: str | None = None, meter_id: str | None = None) -> dict | None:
+    db_path = Path(db_path)
+    initialize_application(db_path)
+    forecasting = _forecasting_module()
+    connection = _connect(db_path)
+    try:
+        return forecasting.get_current_forecast(connection, cycle_id=cycle_id, meter_id=meter_id)
+    finally:
+        connection.close()
+
+
+def get_forecast_history(db_path: str | Path, *, cycle_id: str | None = None, meter_id: str | None = None) -> list[dict]:
+    db_path = Path(db_path)
+    initialize_application(db_path)
+    history = _history_module()
+    connection = _connect(db_path)
+    try:
+        return history.list_history(connection, cycle_id=cycle_id, meter_id=meter_id)
+    finally:
+        connection.close()
 
 
 def submit_reading_with_optional_image(

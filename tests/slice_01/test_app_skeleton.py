@@ -113,6 +113,9 @@ def test_only_expected_tables_created(tmp_db_path: Path):
         "reading",
         # Slice 05:
         "reading_attachment",
+        # Slice 07:
+        "forecast_current",
+        "history_forecast",
     }
 
 

@@ -121,7 +121,7 @@ Next Checkmark to Execute After Approval:
 
 ### Phase 3: Core Forecasting Engine, Freshness & Threshold Warning Lifecycle
 
-- [ ] **Slice 07: Core Forecasting Engine, Mid-Cycle Initial Estimate & Atomic History Handoff (`FR-04`, `FR-11.2`–`11.4`, `FR-12`, `FR-13`, `BR-06`, `BR-12`, `ADR-008`, `EC-01`, `EC-25`, `EC-26`, `EC-41`, `EC-47`)**
+- [x] **Slice 07: Core Forecasting Engine, Mid-Cycle Initial Estimate & Atomic History Handoff (`FR-04`, `FR-11.2`–`11.4`, `FR-12`, `FR-13`, `BR-06`, `BR-12`, `ADR-008`, `EC-01`, `EC-25`, `EC-26`, `EC-41`, `EC-47`)**
   - **Scope & Deliverables:**
     - Implement `Forecasting Engine` (`published-interface/` + `internal/`) and `History Management` (`published-interface/` + `internal/`).
     - Calculation rule (`OQ-17`): using cycle dates (`Baseline Management`) and accepted readings (`Reading Management`), compute observed daily consumption rate from valid readings on the active meter baseline and project `end_of_cycle_forecast = cycle_to_date_consumption + (observed_daily_rate * remaining_days)`. If only one reading exists and no defensible baseline/rate exists, refuse to invent a number and return an actionable explanation requesting a second reading or opening baseline (`FR-11.3`, `EC-01`, `EC-41`, `EC-47`).

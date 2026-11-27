@@ -255,6 +255,30 @@ async def confirm_replacement_route(reading_id: str, request: Request) -> Redire
     return RedirectResponse(url="/readings", status_code=303)
 
 
+# ---------------------------------------------------------------------------
+# Slice 07 — Core Forecasting Engine + Atomic History Handoff (ADR-008)
+# Presentation ONLY; no domain rules; no DB; no calculation here; nothing invented.
+# Forecasting Engine calculates; app-workflows coordinates atomic handoff;
+# History Management preserves; confidence Low; estimate not actual; no real-time.
+# ---------------------------------------------------------------------------
+
+@app.get("/forecast", response_class=HTMLResponse)
+def forecast_page(request: Request) -> HTMLResponse:
+    """Display current forecast (recalculated on demand) + history + change explanation + Low confidence + not-actual."""
+
+    result = workflows.recalculate_forecast(_db_path())  # recalculate on request; no scheduler
+    cycle_id = result.get("cycle_id")
+    active = workflows.get_active_billing_cycle(_db_path())
+    if cycle_id is None and active:
+        cycle_id = active["cycle"]["cycle_id"]
+    history = workflows.get_forecast_history(_db_path(), cycle_id=cycle_id)
+    current = workflows.get_current_forecast(_db_path(), cycle_id=cycle_id)
+    return templates.TemplateResponse(
+        request, "forecast.html",
+        {"result": result, "current": current, "history": history, "active": active},
+    )
+
+
 @app.post("/meter-replacement")
 async def declare_replacement_route(request: Request) -> RedirectResponse:
     """Proactive Declare Meter Replacement (EC-48), even when reading not lower. Separate baseline. No domain logic."""
