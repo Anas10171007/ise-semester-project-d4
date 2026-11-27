@@ -174,6 +174,12 @@ async def start_new_cycle_route(request: Request) -> RedirectResponse:
     return RedirectResponse(url="/cycles", status_code=303)
 
 
+# Slice 05: local reference-only bill-image attachments served read-only.
+ATTACHMENTS_DIR = ROOT / "data" / "attachments"
+ATTACHMENTS_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/attachments", StaticFiles(directory=str(ATTACHMENTS_DIR), check_dir=False), name="attachments")
+
+
 # ---------------------------------------------------------------------------
 # Slice 04 — Manual Meter-Reading Entry + Reading History (CON-03)
 # Presentation/view composition ONLY; no domain rules; no direct DB; no SQL;
@@ -189,22 +195,89 @@ def readings_page(request: Request) -> HTMLResponse:
     cycle_id = active["cycle"]["cycle_id"] if active else None
     history = workflows.get_reading_history(_db_path(), cycle_id=cycle_id)
     consumption = workflows.get_actual_cycle_to_date_consumption(_db_path(), cycle_id=cycle_id)
+    attachments = workflows.get_reading_attachments(_db_path(), cycle_id=cycle_id)
+    attachments_by_reading: dict[str, list] = {}
+    for a in attachments:
+        attachments_by_reading.setdefault(a["reading_id"], []).append(a)
     return templates.TemplateResponse(
         request, "readings.html",
-        {"active": active, "history": history, "consumption": consumption},
+        {"active": active, "history": history, "consumption": consumption,
+         "attachments_by_reading": attachments_by_reading},
     )
+
+
+def _parse_multipart(content_type: str, raw: bytes):
+    """Parse multipart/form-data with the STDLIB (no extra dependency). Transport only; no domain rule.
+
+    Returns (fields, files). files[name] = (filename, content_type, payload_bytes).
+    """
+    from email.parser import BytesParser
+    from email.policy import default as _email_policy
+
+    header = f"Content-Type: {content_type}\r\n\r\n".encode("utf-8")
+    msg = BytesParser(policy=_email_policy).parsebytes(header + raw)
+    fields: dict[str, list[str]] = {}
+    files: dict[str, tuple[str, str, bytes]] = {}
+    if msg.is_multipart():
+        for part in msg.iter_parts():
+            if part.is_multipart():
+                continue
+            name = part.get_param("name", header="content-disposition")
+            if name is None:
+                continue
+            filename = part.get_filename()
+            payload = part.get_payload(decode=True) or b""
+            if filename is not None:
+                files[name] = (filename, part.get_content_type(), payload)
+            else:
+                charset = part.get_content_charset() or "utf-8"
+                fields.setdefault(name, []).append(payload.decode(charset, errors="replace"))
+    return fields, files
+
+
+def _firstf(fields: dict, key: str) -> str:
+    vals = fields.get(key) or [""]
+    return vals[0].strip()
 
 
 @app.post("/readings")
 async def submit_reading_route(request: Request) -> RedirectResponse:
-    """Submit a manual reading. No domain logic here; rejected invalid -> 400 (nothing persisted)."""
+    """Slice 04 manual reading + Slice 05 OPTIONAL reference-only bill image.
 
-    form = parse_qs((await request.body()).decode("utf-8"), keep_blank_values=True)
-    workflows.submit_reading(
+    No domain logic here; rejected invalid -> 400 (nothing persisted); reading
+    value + reading date required manually even if an image is attached (EC-11,
+    EC-42); no OCR/extraction/auto-fill/image-based validation (BR-19, CON-05).
+    Supports urlencoded (no image) + multipart (optional image). NOT derived here.
+    """
+
+    raw = await request.body()
+    content_type = request.headers.get("content-type", "")
+
+    image = None
+    if content_type.lower().startswith("multipart/form-data"):
+        fields, files = _parse_multipart(content_type, raw)
+        reading_value = _firstf(fields, "reading_value")
+        reading_date = _firstf(fields, "reading_date")
+        meter_id = _firstf(fields, "meter_id") or None
+        note = _firstf(fields, "note") or None
+        if "bill_image" in files:
+            filename, ctype, payload = files["bill_image"]
+            if filename.strip() and len(payload) > 0:  # empty file input = no image attached
+                image = {"filename": filename, "content_type": ctype, "data": payload}
+    else:
+        form = parse_qs(raw.decode("utf-8"), keep_blank_values=True)
+        reading_value = _first(form, "reading_value")
+        reading_date = _first(form, "reading_date")
+        meter_id = _first(form, "meter_id") or None
+        note = _first(form, "note") or None
+
+    workflows.submit_reading_with_optional_image(
         _db_path(),
-        reading_value=_first(form, "reading_value"),
-        reading_date=_first(form, "reading_date"),
-        meter_id=_first(form, "meter_id") or None,
-        note=_first(form, "note") or None,
+        reading_value=reading_value,
+        reading_date=reading_date,
+        meter_id=meter_id,
+        note=note,
+        image=image,
+        attachments_dir=str(ATTACHMENTS_DIR),
     )
     return RedirectResponse(url="/readings", status_code=303)

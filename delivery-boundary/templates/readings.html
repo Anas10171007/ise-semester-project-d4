@@ -29,7 +29,7 @@
     <section aria-labelledby="entry-heading">
       <h2 id="entry-heading">Enter a reading</h2>
       <p class="note">Manual entry only. <strong>Entered Meter Readings</strong> are actual, not projections (CON-03). No real-time monitoring; no OCR; no auto-fill.</p>
-      <form method="post" action="/readings" aria-label="Enter meter reading">
+      <form method="post" action="/readings" aria-label="Enter meter reading" enctype="multipart/form-data">
         <p>
           <label for="reading_value">Reading value <em>(required, numeric, not negative; entered meter reading)</em></label><br>
           <input type="text" id="reading_value" name="reading_value" placeholder="e.g. 1085" required>
@@ -45,6 +45,11 @@
         <p>
           <label for="note">Note <em>(optional)</em></label><br>
           <input type="text" id="note" name="note" placeholder="optional note">
+        </p>
+        <p>
+          <label for="bill_image">Optional bill image <em>(reference only; PNG/JPG/JPEG/WEBP; max 5 MB; no OCR/extraction/auto-fill)</em></label><br>
+          <input type="file" id="bill_image" name="bill_image" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp">
+          <small class="note">A bill image does NOT replace manually entered reading value or billing dates; it cannot auto-populate anything (EC-11, EC-42, BR-19, CON-05).</small>
         </p>
         <button type="submit">Add reading</button>
       </form>
@@ -72,7 +77,7 @@
       <p class="note">Accepted manual readings preserved with cycle + meter IDs; never overwritten; not projections (BR-21, CON-03, NFR-04).</p>
       <table>
         <caption>Entered Meter Readings</caption>
-        <thead><tr><th scope="col">Date</th><th scope="col">Value</th><th scope="col">Meter</th><th scope="col">Cycle</th><th scope="col">Note</th><th scope="col">Status</th></tr></thead>
+        <thead><tr><th scope="col">Date</th><th scope="col">Value</th><th scope="col">Meter</th><th scope="col">Cycle</th><th scope="col">Note</th><th scope="col">Status</th><th scope="col">Reference bill image</th></tr></thead>
         <tbody>
           {% for r in history %}
           <tr>
@@ -82,6 +87,15 @@
             <td><code>{{ r.cycle_id }}</code></td>
             <td>{{ r.note or "" }}</td>
             <td>{{ r.reading_status }} · {{ r.value_label }}</td>
+            <td>
+              {% set atts = attachments_by_reading.get(r.reading_id, []) %}
+              {% if atts %}
+                {% for a in atts %}
+                  <a href="/attachments/{{ a.stored_filename }}" target="_blank" rel="noopener">view reference</a>
+                  <span class="note">({{ a.original_filename }}; reference-only; no OCR/extraction)</span>{% if not loop.last %}; {% endif %}
+                {% endfor %}
+              {% else %}—{% endif %}
+            </td>
           </tr>
           {% endfor %}
         </tbody>

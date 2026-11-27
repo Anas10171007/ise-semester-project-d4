@@ -143,7 +143,7 @@ def get_root_dashboard_state(db_path: str | Path) -> dict:
 
     return {
         "title": "Household Electricity Consumption Forecasting Application",
-        "slice": "Slice 04 — household/provider + billing-cycle/meter-baseline + new-cycle reset + manual readings + actual consumption (D-19); no forecasts/thresholds/scenarios/verified tariffs yet",
+        "slice": "Slice 05 — household/provider + cycle/baseline + reset + manual readings + D-19 + optional reference-only bill image; no forecasts/thresholds/scenarios/verified tariffs yet",
         "architecture": "Modular Monolith (ADR-001); 10 domain modules; in-process published interfaces (ADR-004)",
         "module_count": len(modules_view),
         "modules": modules_view,
@@ -524,6 +524,49 @@ def submit_reading(
     return result
 
 
+def submit_reading_with_optional_image(
+    db_path: str | Path,
+    *,
+    reading_value,
+    reading_date,
+    meter_id: str | None = None,
+    note: str | None = None,
+    cycle_id: str | None = None,
+    reading_id: str | None = None,
+    image: dict | None = None,
+    attachments_dir: str | Path | None = None,
+) -> dict:
+    """Slice 05: manual reading + OPTIONAL reference-only bill image; atomic; no domain rules here.
+
+    Reading Management owns reading validation + image TYPE/SIZE validation +
+    accepted reading + reference metadata; no OCR/extraction/auto-fill/image-
+    based validation; reading value + billing date required manually (EC-11,
+    EC-42); BR-07(a)/BR-21; nothing overwritten; no forecast. File stored under
+    data/attachments/ (no service). NOT derived here.
+    """
+
+    db_path = Path(db_path)
+    initialize_application(db_path)
+    reading = _reading_module()
+    connection = _connect(db_path)
+    try:
+        with connection:
+            result = reading.submit_reading_with_optional_image(
+                connection,
+                reading_value=reading_value,
+                reading_date=reading_date,
+                meter_id=meter_id,
+                note=note,
+                cycle_id=cycle_id,
+                reading_id=reading_id,
+                image=image,
+                attachments_dir=attachments_dir,
+            )
+    finally:
+        connection.close()
+    return result
+
+
 def get_reading_history(db_path: str | Path, *, cycle_id: str | None = None, meter_id: str | None = None) -> list[dict]:
     db_path = Path(db_path)
     initialize_application(db_path)
@@ -531,6 +574,19 @@ def get_reading_history(db_path: str | Path, *, cycle_id: str | None = None, met
     connection = _connect(db_path)
     try:
         return reading.list_reading_history(connection, cycle_id=cycle_id, meter_id=meter_id)
+    finally:
+        connection.close()
+
+
+def get_reading_attachments(db_path: str | Path, *, reading_id: str | None = None, cycle_id: str | None = None) -> list[dict]:
+    """Reference-only bill-image attachment metadata via Reading Management; no OCR/extraction (Slice 05)."""
+
+    db_path = Path(db_path)
+    initialize_application(db_path)
+    reading = _reading_module()
+    connection = _connect(db_path)
+    try:
+        return reading.list_attachments(connection, reading_id=reading_id, cycle_id=cycle_id)
     finally:
         connection.close()
 

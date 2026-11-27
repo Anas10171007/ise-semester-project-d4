@@ -38,6 +38,7 @@ import sqlite3
 from datetime import date
 
 from modules.baseline_management import interface as _baseline
+from modules.reading_management.internal import attachments as _attachments
 from modules.reading_management.internal import repository as _repo
 
 MODULE_NAME = "reading_management"
@@ -50,7 +51,7 @@ RESPONSIBILITY = (
     "Does not calculate forecasts or own baselines."
 )
 
-OWNED_TABLES: tuple[str, ...] = (_repo.TABLE,)  # reading
+OWNED_TABLES: tuple[str, ...] = (_repo.TABLE, _attachments.ATTACHMENT_TABLE)  # reading + reading_attachment
 PERSISTENCE_STATUS = (
     "Slice 04: owns `reading` (accepted manual readings; insert-only; no "
     "cross-module FK; CON-03); BR-07(a); D-19; Slice 06 adds BR-07(b)."
@@ -74,6 +75,7 @@ def initialize_schema(connection: sqlite3.Connection) -> None:
     """Create/upgrade module-owned tables in the shared DB (idempotent)."""
 
     _repo.initialize_schema(connection)
+    _attachments.initialize_attachment_schema(connection)
 
 
 def submit_reading(
@@ -218,6 +220,103 @@ def get_actual_cycle_to_date_consumption(
         "value_label": "actual recorded consumption",     # CON-03; never forecast
         "is_forecast": False,
     }
+
+
+def validate_bill_image(*, filename, content_type, size_bytes, data) -> dict:
+    """Validate reference-image TYPE + SIZE only (not image-based validation; no OCR/extraction; BR-19, CON-05, AGENTS)."""
+
+    return _attachments.validate_bill_image(filename=filename, content_type=content_type, size_bytes=size_bytes, data=data)
+
+
+def list_attachments(connection: sqlite3.Connection, *, reading_id: str | None = None, cycle_id: str | None = None) -> list[dict]:
+    """Reference-only bill-image attachment metadata (CON-05; no OCR/extraction)."""
+
+    return _attachments.list_attachments(connection, reading_id=reading_id, cycle_id=cycle_id)
+
+
+def submit_reading_with_optional_image(
+    connection: sqlite3.Connection,
+    *,
+    reading_value,
+    reading_date,
+    meter_id: str | None = None,
+    note: str | None = None,
+    cycle_id: str | None = None,
+    reading_id: str | None = None,
+    image: dict | None = None,
+    attachments_dir=None,
+) -> dict:
+    """Slice 05: valid reading + OPTIONAL reference-only bill image (atomic).
+
+    BR-19/CON-05/FR-01.3: image optional; **zero OCR/extraction/auto-fill/
+    image-based validation**; **reading value + billing date STILL required
+    manually; attaching an image does NOT satisfy them (EC-11, EC-42)**; reading
+    validity unchanged (BR-07(a), BR-21); invalid image rejected; nothing
+    invented; no forecast. `image` = {"filename","content_type","data": bytes}.
+    Reference metadata linked to reading + cycle; file stored locally under
+    data/attachments/; reference-only. NOT a scanner; NOT a bill parser.
+    """
+
+    # EC-11/EC-42 explicit: reading value + billing date required manually; image never substitutes
+    if reading_value is None or (isinstance(reading_value, str) and reading_value.strip() == ""):
+        raise ValueError(
+            "Missing required reading_value; enter reading manually. An attached bill image does NOT fill it (EC-11, EC-42, BR-19)."
+        )
+    if reading_date is None or (isinstance(reading_date, str) and reading_date.strip() == ""):
+        raise ValueError(
+            "Missing required reading_date / billing date; enter manually. An attached bill image does NOT fill it (EC-11, EC-42, BR-19)."
+        )
+
+    # validate optional image (type + size only; NOT image-based validation; no OCR/extraction)
+    img_meta = None
+    img_data = None
+    if image is not None:
+        img_data = image.get("data") or b""
+        img_meta = _attachments.validate_bill_image(
+            filename=image.get("filename"),
+            content_type=image.get("content_type"),
+            size_bytes=len(img_data),
+            data=img_data,
+        )
+
+    # reading validation + accepted insert (reuses BR-07(a)/BR-21 path; reading value re-validated)
+    reading = submit_reading(
+        connection,
+        reading_value=reading_value,
+        reading_date=reading_date,
+        meter_id=meter_id,
+        note=note,
+        cycle_id=cycle_id,
+        reading_id=reading_id,
+    )
+
+    attachments = []
+    if img_meta is not None:
+        from pathlib import Path as _Path
+        attachments_dir = _Path(attachments_dir) if attachments_dir is not None else (_Path("data") / "attachments")
+        stored_filename, storage_path = _attachments.save_bill_image_file(
+            attachments_dir, reading["reading_id"], img_meta["extension"], img_data,
+        )
+        attachment = _attachments.insert_attachment(
+            connection,
+            reading_id=reading["reading_id"],
+            cycle_id=reading["cycle_id"],
+            original_filename=img_meta["original_filename"],
+            stored_filename=stored_filename,
+            storage_path=str(storage_path),
+            media_type=img_meta["media_type"],
+            content_type=img_meta["content_type"],
+            byte_size=img_meta["byte_size"],
+        )
+        attachments.append(attachment)
+
+    result = dict(reading)
+    result["attachments"] = attachments
+    result["bill_image_reference_only"] = True
+    result["ocr_performed"] = False
+    result["extraction_performed"] = False
+    result["auto_populated_from_image"] = False
+    return result
 
 
 def status() -> dict:

@@ -119,4 +119,35 @@ Append-only log. One entry per completed slice. Records slice ID, requirements, 
 - **Conflict / honesty flagged (not silently resolved):**
   1. **D-19 derivation rule:** PRD D-19 ownership only; exact rule + cycle start + no-defensible-opening remain OQ-03/OQ-17 in PRD; slice-04 working per checklist + ratified ADR-009; `unavailable`; not claimed final; PRD not rewritten; human validation requested.
   2. **BR-07(b):** lower reading not silently accepted in PRD; **Slice 04 = BR-07(a) only; BR-07(b) pending + meter replacement = Slice 06**; not claimed; not silently resolved; slice ordering.
-- **Next:** Slice 05 (human-authorized)."
+- **Next:** Slice 05 (human-authorized).
+
+---
+
+## Slice 04 — Human review: ACCEPTED + scope decisions confirmed
+
+- **Date:** 2026-11-27
+- **Decision (human):** Slice 04 ACCEPTED. Reading Management, manual reading validation (BR-07(a)), BR-21 integrity, one-way Reading→Baseline, D-19 actual consumption, CON-03, UI, SQLite, tests, living artifacts (plan-v04.md + this log) confirmed.
+- **Scope decision 1 (team-confirmed):** **D-19 actual-consumption working rule = `latest_reading_value − opening_reading` on the active meter baseline in the active cycle** (baseline 1000 + reading 1085 → 85.0; latest-not-sum; `unavailable` not invented; never forecast; not in workflows/UI; one-way Reading→Baseline). PRD D-19 ownership-only + OQ-03/OQ-17 derivation-rule-detail status preserved in PRD (not rewritten); not claimed beyond slice working + ratified ADR-009.
+- **Scope decision 2 (team-confirmed):** **BR-07(b) lower-reading interception deferred to Slice 06.** Slice 04 = BR-07(a) invalid rejection only; nothing about lower readings claimed; not silently resolved; slice ordering.
+- **Next:** Slice 05 (human-authorized).
+
+---
+
+## Slice 05 — Optional Reference-Only Bill Image Attachment (`FR-01.3`, `BR-19`, `CON-05`, `EC-11`, `EC-42`, `G-04`)
+
+- **Slice ID:** 05
+- **Mode:** AFK (single slice; human review required before Slice 06; no interactive clarification; nothing silently resolved).
+- **Requirements / ADRs:** FR-01.3, FR-01.2, BR-19, CON-05, BR-07(a)/BR-21, EC-11, EC-42, G-04, AC-01.3; OQ-12 working per checklist + ratified ADR-009 (PRD OQ-12 open); OQ-10 retention open. ADR-001/002/003/004/005(no external)/006/007/**ADR-009 accepted**. **No OCR, no extraction, no auto-population, no image-based validation, no attachment-storage service, no new technology (stdlib email multipart; no python-multipart); no reading value/billing date from image; no forecast; no invented; PRD not rewritten; PRD OQs remain open; no auth; no scheduler.**
+- **Plan snapshot:** `docs/plans/plan-v05.md` (v05).
+- **Architecture:** vertical slice UI→workflows→published-interface→internal→SQLite+local-file→tests; Reading owns `reading_attachment`; reference metadata linked reading+cycle; no cross-module FK; no OCR cols; one-way reading→baseline intact; no rules in workflows/UI; local `data/attachments/`; read-only `/attachments/<name>`; no service.
+- **Tests run (actual):**
+  - `python -m pytest -v` -> **PASS, 156 passed, 1 warning in ~8.5s** (Python 3.14.0, pytest 9.2.0). 8 conformance + 13 slice-01 + 23 slice-02 + 43 slice-03 + 38 slice-04 + 31 slice-05. Warning = third-party StarletteDeprecationWarning (httpx2).
+  - `python -m pytest tests/slice_05 -v` -> **31 passed**.
+    - AC-01.3 reading without image; valid PNG + allowed PNG/JPG/JPEG/WEBP; saved + viewable; reference-only; no OCR/extraction/auto-fill/image-based-validation; reading value not from image; D-19 intact; metadata.
+    - EC-11/EC-42 negative: image + reading-value-blank rejected "manual"; image + reading-date-blank rejected; image can't substitute; nothing persisted.
+    - EP/BVA negative: unsupported `.exe/.pdf/.gif/.bmp/.zip`/no-ext/`img.png.exe`; content-type mismatch + disallowed; empty; **>5MB rejected; exactly 5MB accepted**; path-traversal safe; nothing inserted; BR-07a/BR-21; UI 400.
+    - Architecture conformance PASS (no forbidden OCR libs; no new tech; no cross-module internal; no DB in delivery).
+  - Real uvicorn boot + httpx + sqlite3 (clean DB; tmp attachments; cleaned): `SERVER_READY=True`, `WITH_IMAGE_303=True`, `READING_1085=True`, `CONSUMPTION_85=True`, `VIEW_REF=True`, `ATTACHMENT_SERVED=True`, `NO_OCR_WORDS=True`, `WITHOUT_IMAGE_303=True`, `EC11_400=True`, `UNSUPPORTED_400=True`, `READING_ROWS=2`, `ATTACHMENT_ROWS=1`, `REF_ONLY=1`, `ROOT_200=True`; clean uvicorn. PASS.
+- **Not run / not claimed:** no forecasting/threshold/lower-reading; no NFR; no acceptance-test execution; no human usability test; G-04 not claimed closed beyond slice; PRD OQs open.
+- **Conflict / honesty flagged (not silently resolved):** AGENTS "no image-based validation" vs checklist reject-unsupported-type + >5MB. Resolved: validate only file type (ext+content-type+size+nonempty), NOT image content; no OCR/extraction/reading-data-from-image. `python-multipart` NOT added (no new tech); stdlib `email`.
+- **Next:** Slice 06 (human-authorized)."

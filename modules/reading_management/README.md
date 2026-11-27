@@ -1,6 +1,6 @@
 # Reading Management
 
-**Status:** Slice 04 implemented (manual readings + BR-07(a) + D-19 actual consumption).
+**Status:** Slice 04 + Slice 05 implemented (manual readings + BR-07(a) + D-19 actual consumption + optional reference-only bill image).
 
 ## Responsibility (architecture.md §5, ADR-002)
 Manual meter-reading entry, validation, accepted readings and reading history. Derives actual cycle-to-date consumption (D-19), cycle-to-cycle difference (D-26 — Slice 14), target-progress figures (D-28 — Slice 12).
@@ -20,8 +20,14 @@ Manual meter-reading entry, validation, accepted readings and reading history. D
 - Invalid submissions never replace valid state (BR-07(a), BR-21); no scheduler; no real-time monitoring.
 - Cross-module access only via `published-interface/`; `internal/` private.
 
-## NOT in Slice 04
-Lower-reading interception + pending_confirmation + meter replacement = **Slice 06** (BR-07(b), BR-10); bill-image attachment = **Slice 05**; cycle-to-cycle diff = **Slice 14**; target progress = **Slice 12**; forecasts = **Slice 07**; reading-cadence outdated = **Slice 08**.
+## Slice 05 implemented
+- `reading_attachment` table + `modules/reading_management/internal/attachments.py`; `submit_reading_with_optional_image`, `validate_bill_image`, `list_attachments`.
+- **FR-01.3/BR-19/CON-05 reference-only bill image:** optional; **no OCR; no extraction; no auto-fill; no image-based validation**; reading value + billing date still required manually (**EC-11/EC-42**); reading validity unchanged (BR-07(a)/BR-21); nothing persisted on invalid; no forecast.
+- allowed PNG/JPG/JPEG/WEBP; **max 5 MB**; non-empty; safe ext + content-type + size; not image content; unsupported rejected; safe name; no path traversal; **file local under `data/attachments/`; no service**; metadata linked reading+cycle; **viewable reference**. OQ-12 working per checklist + ADR-009; PRD OQ-12 + retention (OQ-10) open.
+- no new tech (stdlib email multipart in delivery; no python-multipart).
+
+## NOT in Slice 04/05
+Lower-reading interception + pending_confirmation + meter replacement = **Slice 06** (BR-07(b), BR-10); cycle-to-cycle diff = **Slice 14**; target progress = **Slice 12**; forecasts = **Slice 07**; reading-cadence outdated = **Slice 08**.
 
 ## Open questions preserved
 OQ-03 (working per ADR-009; PRD open), **OQ-14** (slice-04 working per checklist + ADR-009; full ruleset not claimed; PRD open; no invented rules), **OQ-17 D-19 derivation-rule details remain open in PRD (D-19 ownership only); slice-04 working per checklist + ratified ADR-009; not claimed final**, OQ-15, OQ-16, OQ-10.

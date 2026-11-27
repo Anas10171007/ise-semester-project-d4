@@ -52,7 +52,7 @@ def _make_cycle(db_path, cycle_id="c1", meter="MTR-1", opening=1000,
 
 def test_reading_management_published_interface_and_repository():
     assert reading.MODULE_NAME == "reading_management"
-    assert reading.OWNED_TABLES == ("reading",)
+    assert reading.OWNED_TABLES == ("reading", "reading_attachment")
     for fn in ("initialize_schema", "submit_reading", "list_reading_history", "get_reading",
                "get_actual_cycle_to_date_consumption"):
         assert callable(getattr(reading, fn)), fn

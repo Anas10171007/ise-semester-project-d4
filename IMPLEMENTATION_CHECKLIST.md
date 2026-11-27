@@ -100,7 +100,7 @@ Next Checkmark to Execute After Approval:
     - *Functional:* Enter opening baseline 1000 and reading 1085 -> actual cycle-to-date consumption derives as `85.0` units; reading history preserves both entries with cycle/meter IDs.
     - *Negative & EP/BVA:* Reject non-numeric, negative (`-5`), missing values, and reading dates outside `[cycle.start_date, cycle.end_date]`; confirm prior valid readings remain untouched (`EC-03`, `EC-06`).
 
-- [ ] **Slice 05: Optional Reference-Only Bill Image Attachment (`FR-01.3`, `BR-19`, `CON-05`, `EC-11`, `EC-42`, `G-04`)**
+- [x] **Slice 05: Optional Reference-Only Bill Image Attachment (`FR-01.3`, `BR-19`, `CON-05`, `EC-11`, `EC-42`, `G-04`)**
   - **Scope & Deliverables:**
     - Extend `Reading Management` and the billing-entry UI to allow optional bill image uploads (`PNG`, `JPG`, `JPEG`, `WEBP`, max 5 MB per `OQ-12`), storing the file locally under `data/attachments/` and linking its reference metadata to the reading/cycle record.
     - Strictly enforce `BR-19` and `CON-05`: implement zero OCR, zero text extraction, and zero auto-fill. If the user attaches a bill image but leaves reading value or billing dates blank, reject submission and explicitly prompt for manual entry (`EC-11`, `EC-42`).
