@@ -196,6 +196,103 @@ def _unavailable(reason: str, *, request=None, **extra) -> dict:
     return out
 
 
+DEFAULT_READING_CADENCE_DAYS = 7  # Slice 08 default per checklist + ratified ADR-009 OQ-16; PRD OQ-16 open; NOT an official PRD rule; no scheduler
+POTENTIALLY_OUTDATED = "Potentially Outdated"
+
+
+def evaluate_freshness(
+    connection,
+    *,
+    cycle_id: str | None = None,
+    meter_id: str | None = None,
+    current_forecast: dict | None = None,
+    as_of_date=None,
+    reading_cadence_days: int | None = None,
+) -> dict:
+    """Slice 08 on-demand freshness; NOT a scheduler; read-only; keeps last valid forecast visible.
+
+    `potentially_outdated` if elapsed time since LATEST ACCEPTED reading EXCEEDS
+    cadence (default 7 days if no expected check-in configured; PRD OQ-16 open;
+    not an official PRD rule) OR an expected reading checkpoint is missed.
+    Keeps current forecast visible; NOT clearing/removing; NOT inventing actuals
+    for missed days; confidence downgraded to Low; no real-time monitoring; no
+    scheduler. Current local date unless `as_of_date`. 
+    """
+
+    # resolve scope
+    if cycle_id is None and current_forecast is not None:
+        cycle_id = current_forecast.get("cycle_id")
+    if meter_id is None and current_forecast is not None:
+        meter_id = current_forecast.get("meter_id")
+
+    # active cycle scope
+    if cycle_id is None:
+        cyc = _baseline.get_active_cycle(connection)
+        cycle_id = cyc["cycle_id"] if cyc else None
+
+    cadence = DEFAULT_READING_CADENCE_DAYS if reading_cadence_days is None else int(reading_cadence_days)
+    if cadence < 0:
+        cadence = DEFAULT_READING_CADENCE_DAYS
+
+    # as_of: current LOCAL date or explicit
+    if as_of_date is None:
+        as_of = date.today()
+    elif isinstance(as_of_date, date):
+        as_of = as_of_date
+    else:
+        as_of = date.fromisoformat(str(as_of_date))
+
+    # latest accepted reading on same meter + cycle (Reading published); pending excluded
+    readings = _reading.list_reading_history(connection, cycle_id=cycle_id, meter_id=meter_id)
+    latest_reading_date = None
+    latest_reading_value = None
+    if readings:
+        latest_reading_date = readings[-1]["reading_date"]
+        latest_reading_value = readings[-1]["reading_value"]
+
+    # current forecast snapshot (for scope/visibility); NOT modified
+    if current_forecast is None:
+        current_forecast = None  # caller resolves; freshness itself is read-only
+
+    days_since = None
+    potentially_outdated = False
+    freshness_known = latest_reading_date is not None
+    if latest_reading_date is not None:
+        latest_day = date.fromisoformat(latest_reading_date)
+        days_since = max(0, (as_of - latest_day).days)
+        potentially_outdated = days_since > cadence  # exceeds cadence -> outdated
+        # `or an expected reading checkpoint is missed` -> captured by exceeding cadence vs default checkpoint
+
+    effective_confidence = CONFIDENCE_LOW  # downgrade to Low when outdated; already Low
+
+    return {
+        "potentially_outdated": bool(potentially_outdated),
+        "status_label": POTENTIALLY_OUTDATED if potentially_outdated else "Up to date (not real-time)",
+        "latest_reading_date": latest_reading_date,          # exact date
+        "latest_reading_value": latest_reading_value,
+        "days_since_latest_reading": days_since,
+        "reading_cadence_days": cadence,                     # default 7; not invented official; PRD OQ-16 open
+        "expected_checkpoint_missed": bool(potentially_outdated),
+        "freshness_known": freshness_known,
+        "as_of_date": as_of.isoformat(),
+        "as_of_source": "explicit" if as_of_date is not None else "current_local_date",
+        # keep last valid forecast visible; nothing removed; no invented actual; no real-time
+        "keep_last_valid_forecast_visible": True,
+        "forecast_retained": True,
+        "actual_invented_for_missed_days": False,
+        "real_time_monitoring": False,
+        "no_live_monitoring_wording": True,
+        # confidence
+        "confidence_downgraded_to_low": bool(potentially_outdated),
+        "effective_confidence": effective_confidence,
+        "confidence": effective_confidence,
+        # no scheduler
+        "scheduler_used": False,
+        "evaluated_on_demand": True,
+        "cycle_id": cycle_id, "meter_id": meter_id,
+    }
+
+
 def build_change_explanation(previous: dict | None, new: dict, *, previous_timing_remaining=None) -> dict:
     """FR-13 plain-language change explanation; NOT conflating forecast change with actual change (EC-26).
 

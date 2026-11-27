@@ -212,4 +212,32 @@ Append-only log. One entry per completed slice. Records slice ID, requirements, 
   - Real uvicorn boot + httpx + sqlite3 (clean DB; as_of=today): `SERVER_READY=True`, `FORECAST_PAGE_200=True`, `LOW_CONFIDENCE=True`, `NOT_ACTUAL=True`, `NOT_REALTIME=True`, `NO_INVENT=True`, `FORECAST_CURRENT=1`, `CURRENT_VAL=(23.0,'Low',20.0,1.0,3)`, `HIST_BEFORE=0`, `HIST_AFTER=1`, `CURRENT_AFTER=1`, `ROOT_200=True`; clean uvicorn. PASS.
 - **Not run / not claimed:** no thresholds; no outdated; no scenario; no NFR-01 measured; no acceptance-test execution; no human usability test; no accuracy claim; nothing invented.
 - **Conflict / honesty flagged (not silently resolved):** OQ-17/OQ-04 PRD-open vs ratified ADR-009 working; D-19 human-confirmed `latest-opening`; slice-4 separate; no invented; no accuracy; PRD not rewritten; `relation_to_200` informational (Slice-09); recent last-two-points rate implemented; no claim PRD-unvalidated nuance.
-- **Next:** Slice 08 (human-authorized)."
+- **Next:** Slice 08 (human-authorized).
+
+---
+
+## Slice 07 — Human review: ACCEPTED
+
+- **Date:** 2026-11-27
+- **Decision (human):** Slice 07 ACCEPTED. Forecasting Engine, OQ-17 calculation, Low confidence, FR-12, FR-13, ADR-008 atomic history handoff, no invented numbers, no scheduler/scenario, UI, SQLite, tests, living artifacts (plan-v07.md + this log) confirmed. No open question resolved; no test claimed beyond retained outputs.
+- **Next:** Slice 08 (human-authorized).
+
+---
+
+## Slice 08 — Missed Readings & Potentially Outdated Forecast Status (`FR-04.3`, `FR-05.4`, `FR-12.1`, `BR-08`, `UL-19`, `EC-07`, `G-09`)
+
+- **Slice ID:** 08
+- **Mode:** AFK (single slice; human review required before Slice 09; no interactive clarification; nothing silently resolved).
+- **Requirements / ADRs:** FR-04.3, FR-05.4, FR-12.1, FR-12.3; BR-08; UL-19; EC-07; AC-05.5; G-09; OQ-16 working per checklist + ratified ADR-009 (PRD OQ-16 open; not an official PRD rule; no invented). ADR-001/002/003/004/006/007/008/**ADR-009 accepted**. **No scheduler/cron; on-demand only; no invented actual for missed days; no real-time wording; no thresholds (Slice 09); no scenario; no NFR claimed; PRD not rewritten.**
+- **Plan snapshot:** `docs/plans/plan-v08.md` (v08).
+- **Architecture:** `evaluate_freshness` in Forecasting Engine; app-workflows `get_forecast_with_freshness`; read-only; no recalc in freshness; no tables; no cross-module internal; no DB in delivery; no rules in workflows/UI; no scheduler; published-only.
+- **Tests run (actual):**
+  - `python -m pytest -v` -> **PASS, 218 passed, 1 warning in ~27s** (Python 3.14.0, pytest 9.2.0). 8 conformance + 13 slice-01 + 23 slice-02 + 43 slice-03 + 38 slice-04 + 31 slice-05 + 19 slice-06 + 25 slice-07 + 18 slice-08. Warning = third-party StarletteDeprecationWarning (httpx2).
+  - `python -m pytest tests/slice_08 -v` -> **18 passed**.
+    - **Functional EC-07:** fresh not outdated; **backdate latest reading 8 days -> last valid forecast visible + `Potentially Outdated` + Low + exact latest reading date + no invented + no real-time + no scheduler;** submit fresh reading today -> clears; read-only no mutation; no history change; UI.
+    - **EP/BVA cadence default 7:** days_since 0/1/6/7 not; 8/14/30 outdated; strictly-exceeds; equal-cadence not; configured override.
+    - **Negative AC-05.5:** pending not counted; no scheduler; no invented actual; no real-time; Low. Conformance PASS.
+  - Real uvicorn boot + httpx + sqlite3 (clean DB; reading backdated 8 days; cycle spanning today): `SERVER_READY=True`, `PAGE_200=True`, `POTENTIALLY_OUTDATED=True`, `LOW=True`, `LATEST_DATE_SHOWN=True`, `NO_REALTIME=True`, `NO_SCHEDULER=True`, `CURRENT_KEPT=1`; clean uvicorn. PASS.
+- **Not run / not claimed:** no thresholds; no scenario; no NFR; no acceptance-test execution; no human usability test; G-09 not claimed closed beyond slice; PRD OQs open.
+- **Conflict / honesty flagged (not silently resolved):** PRD OQ-16 no time limit + open; default 7-day working per checklist + ratified ADR-009; not official PRD rule; no invented; no scheduler; PRD not rewritten. Freshness read-only; `/forecast` recalc separate (slice-7); pending not counted; no real-time wording; no invented.
+- **Next:** Slice 09 (human-authorized)."

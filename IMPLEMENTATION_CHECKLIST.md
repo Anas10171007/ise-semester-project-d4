@@ -131,7 +131,7 @@ Next Checkmark to Execute After Approval:
     - *Functional:* Submit 2 valid readings in active cycle -> forecast calculates, displays `Low/Medium/High` badge, distinguishes actuals vs. projection, and explains delta; submit 3rd reading -> prior forecast moves to `History Management` atomically (`AC-11.3`, `AC-13`).
     - *Negative & BVA:* Single reading without baseline -> returns "insufficient data" message instead of fabricating a forecast (`EC-01`); join 1 day before cycle end (`EC-41`); simulate DB failure during handoff to confirm atomic rollback (`ADR-008`).
 
-- [ ] **Slice 08: Missed Readings & Potentially Outdated Forecast Status (`FR-04.3`, `FR-05.4`, `FR-12.1`, `BR-08`, `UL-19`, `EC-07`, `G-09`)**
+- [x] **Slice 08: Missed Readings & Potentially Outdated Forecast Status (`FR-04.3`, `FR-05.4`, `FR-12.1`, `BR-08`, `UL-19`, `EC-07`, `G-09`)**
   - **Scope & Deliverables:**
     - Implement on-demand freshness evaluation inside `Forecasting Engine` whenever a forecast is requested or displayed (strictly no background scheduler or cron job per `AGENTS.md`).
     - When the elapsed time since the latest accepted reading exceeds the configured/expected reading cadence (default 7 days if user hasn't set an expected check-in interval per `OQ-16`) or an expected reading checkpoint is missed, keep the last valid forecast visible, flag it **`Potentially Outdated`**, display the exact date of the latest reading, downgrade confidence to `Low` (`BR-08`), and ensure zero wording implies live/real-time meter monitoring (`FR-12.3`).

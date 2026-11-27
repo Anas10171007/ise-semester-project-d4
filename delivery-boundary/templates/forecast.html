@@ -37,6 +37,17 @@
       <p class="note">end_of_cycle_forecast = cycle_to_date_consumption + observed_daily_rate × remaining_days; unrounded internally.</p>
     </section>
 
+    {% if freshness %}
+    <section aria-labelledby="freshness-heading">
+      <h2 id="freshness-heading">Freshness</h2>
+      {% if freshness.potentially_outdated %}
+      <p class="warn"><strong>Potentially Outdated</strong> — last valid forecast kept visible; confidence downgraded to <strong>Low</strong>.</p>
+      {% endif %}
+      <p>Latest reading date: <strong>{{ freshness.latest_reading_date or "—" }}</strong>{% if freshness.days_since_latest_reading is not none %} ({{ freshness.days_since_latest_reading }} days ago){% endif %}; reading cadence {{ freshness.reading_cadence_days }} days.</p>
+      <p class="note">{{ freshness.status_label }}. On-demand check; <strong>no real-time monitoring; no live meter; no scheduler; no invented actual consumption for missed days.</strong></p>
+    </section>
+    {% endif %}
+
     {% if result.change_explanation %}
     <section aria-labelledby="change-heading">
       <h2 id="change-heading">What changed</h2>

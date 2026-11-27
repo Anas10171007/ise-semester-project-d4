@@ -20,8 +20,11 @@ Forecast calculations, current forecast results, confidence and potentially outd
 - Reads accepted readings + baseline via published; no reading/baseline ownership; no cross-module internal; **no reverse**; no cross-meter/cycle.
 - **no scenario; no scheduler; no OCR; no external.**
 
-## NOT in Slice 07
-thresholds (Slice 09); potentially-outdated freshness (Slice 08); scenario (Slice 10); any accuracy claim.
+## Slice 08 implemented
+- `evaluate_freshness` on-demand; no scheduler; read-only; keep last valid forecast visible; `Potentially Outdated` if days since latest accepted reading > cadence (default 7; PRD OQ-16 open); latest reading date; Low; no invented actual for missed; no real-time; `get_forecast_with_freshness` app-workflow. no tables. (BR-08, FR-04.3, FR-05.4, FR-12.1/12.3, EC-07, AC-05.5.)
+
+## NOT in Slice 07/08
+thresholds (Slice 09); scenario (Slice 10); any accuracy claim.
 
 ## Persistence
 One shared SQLite DB; `forecast_*` prefix; `forecast_current`; no invented schema; OQ-10 open.

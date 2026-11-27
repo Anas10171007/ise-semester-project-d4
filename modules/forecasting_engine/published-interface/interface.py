@@ -77,6 +77,27 @@ def build_change_explanation(previous: dict | None, new: dict) -> dict:
     return _engine.build_change_explanation(previous, new)
 
 
+def evaluate_freshness(
+    connection: sqlite3.Connection,
+    *,
+    cycle_id: str | None = None,
+    meter_id: str | None = None,
+    current_forecast: dict | None = None,
+    as_of_date=None,
+    reading_cadence_days: int | None = None,
+) -> dict:
+    """Slice 08 on-demand freshness; no scheduler; read-only; keeps last valid forecast visible; no invented actual; Low."""
+
+    return _engine.evaluate_freshness(
+        connection, cycle_id=cycle_id, meter_id=meter_id, current_forecast=current_forecast,
+        as_of_date=as_of_date, reading_cadence_days=reading_cadence_days,
+    )
+
+
+DEFAULT_READING_CADENCE_DAYS = _engine.DEFAULT_READING_CADENCE_DAYS
+POTENTIALLY_OUTDATED = _engine.POTENTIALLY_OUTDATED
+
+
 def status() -> dict:
     return {
         "module": MODULE_NAME, "display_name": DISPLAY_NAME, "wired_in_process": True,

@@ -273,9 +273,10 @@ def forecast_page(request: Request) -> HTMLResponse:
         cycle_id = active["cycle"]["cycle_id"]
     history = workflows.get_forecast_history(_db_path(), cycle_id=cycle_id)
     current = workflows.get_current_forecast(_db_path(), cycle_id=cycle_id)
+    freshness = workflows.get_forecast_with_freshness(_db_path(), cycle_id=cycle_id)  # Slice 08 on-demand; no scheduler
     return templates.TemplateResponse(
         request, "forecast.html",
-        {"result": result, "current": current, "history": history, "active": active},
+        {"result": result, "current": current, "history": history, "active": active, "freshness": freshness},
     )
 
 

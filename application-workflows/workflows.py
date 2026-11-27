@@ -143,7 +143,7 @@ def get_root_dashboard_state(db_path: str | Path) -> dict:
 
     return {
         "title": "Household Electricity Consumption Forecasting Application",
-        "slice": "Slice 07 — + core forecasting engine + atomic history handoff (ADR-008); no thresholds/scenarios/verified tariffs yet",
+        "slice": "Slice 08 — + on-demand outdated-forecast freshness (no scheduler); no thresholds/scenarios/verified tariffs yet",
         "architecture": "Modular Monolith (ADR-001); 10 domain modules; in-process published interfaces (ADR-004)",
         "module_count": len(modules_view),
         "modules": modules_view,
@@ -749,6 +749,38 @@ def recalculate_forecast(
         }
     finally:
         connection.close()
+
+
+def get_forecast_with_freshness(
+    db_path: str | Path,
+    *,
+    cycle_id: str | None = None,
+    meter_id: str | None = None,
+    as_of_date=None,
+    reading_cadence_days: int | None = None,
+) -> dict:
+    """Slice 08: current forecast (kept visible) + on-demand freshness; no scheduler; no recalc; no rules here; no invented."""
+
+    db_path = Path(db_path)
+    initialize_application(db_path)
+    forecasting = _forecasting_module()
+    connection = _connect(db_path)
+    try:
+        current = forecasting.get_current_forecast(connection, cycle_id=cycle_id, meter_id=meter_id)
+        scope_cycle = cycle_id or (current or {}).get("cycle_id")
+        scope_meter = meter_id or (current or {}).get("meter_id")
+        freshness = forecasting.evaluate_freshness(
+            connection, cycle_id=scope_cycle, meter_id=scope_meter, current_forecast=current,
+            as_of_date=as_of_date, reading_cadence_days=reading_cadence_days,
+        )
+    finally:
+        connection.close()
+    return {
+        "current_forecast": current,                 # last valid forecast kept visible
+        "forecast_visible": current is not None,
+        **freshness,
+        "confidence": freshness["effective_confidence"],
+    }
 
 
 def get_current_forecast(db_path: str | Path, *, cycle_id: str | None = None, meter_id: str | None = None) -> dict | None:
