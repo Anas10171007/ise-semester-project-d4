@@ -199,11 +199,81 @@ def readings_page(request: Request) -> HTMLResponse:
     attachments_by_reading: dict[str, list] = {}
     for a in attachments:
         attachments_by_reading.setdefault(a["reading_id"], []).append(a)
+    pending = workflows.get_pending_readings(_db_path(), cycle_id=cycle_id)
     return templates.TemplateResponse(
         request, "readings.html",
         {"active": active, "history": history, "consumption": consumption,
-         "attachments_by_reading": attachments_by_reading},
+         "attachments_by_reading": attachments_by_reading, "pending": pending},
     )
+
+
+# ---------------------------------------------------------------------------
+# Slice 06 — Lower-Reading Flagging & Confirmed Meter Replacement (BR-07(b), BR-10)
+# Presentation ONLY; no domain rules; no direct DB; coordination via workflows.
+# Nothing auto-chosen; two explicit resolutions + proactive replacement.
+# ---------------------------------------------------------------------------
+
+@app.post("/readings/{reading_id}/correct-typo")
+async def correct_typo_route(reading_id: str, request: Request) -> RedirectResponse:
+    """Correct Typo: re-validate corrected number; original pending discarded. No domain logic."""
+
+    raw = await request.body()
+    content_type = request.headers.get("content-type", "")
+    if content_type.lower().startswith("multipart/form-data"):
+        fields, _files = _parse_multipart(content_type, raw)
+        corrected_value = _firstf(fields, "corrected_value")
+        corrected_date = _firstf(fields, "corrected_date") or None
+    else:
+        form = parse_qs(raw.decode("utf-8"), keep_blank_values=True)
+        corrected_value = _first(form, "corrected_value")
+        corrected_date = _first(form, "corrected_date") or None
+    workflows.resolve_pending_correction(
+        _db_path(), pending_reading_id=reading_id, corrected_value=corrected_value, corrected_date=corrected_date,
+    )
+    return RedirectResponse(url="/readings", status_code=303)
+
+
+@app.post("/readings/{reading_id}/confirm-replacement")
+async def confirm_replacement_route(reading_id: str, request: Request) -> RedirectResponse:
+    """Confirm Meter Replacement for a pending lower reading: separate baseline; old preserved. No domain logic."""
+
+    raw = await request.body()
+    content_type = request.headers.get("content-type", "")
+    if content_type.lower().startswith("multipart/form-data"):
+        fields, _files = _parse_multipart(content_type, raw)
+        f = lambda k: _firstf(fields, k)
+    else:
+        form = parse_qs(raw.decode("utf-8"), keep_blank_values=True)
+        f = lambda k: _first(form, k)
+    workflows.confirm_meter_replacement(
+        _db_path(),
+        pending_reading_id=reading_id,
+        replacement_date=f("replacement_date"),
+        new_meter_id=f("new_meter_id"),
+        opening_reading=f("opening_reading"),
+    )
+    return RedirectResponse(url="/readings", status_code=303)
+
+
+@app.post("/meter-replacement")
+async def declare_replacement_route(request: Request) -> RedirectResponse:
+    """Proactive Declare Meter Replacement (EC-48), even when reading not lower. Separate baseline. No domain logic."""
+
+    raw = await request.body()
+    content_type = request.headers.get("content-type", "")
+    if content_type.lower().startswith("multipart/form-data"):
+        fields, _files = _parse_multipart(content_type, raw)
+        f = lambda k: _firstf(fields, k)
+    else:
+        form = parse_qs(raw.decode("utf-8"), keep_blank_values=True)
+        f = lambda k: _first(form, k)
+    workflows.declare_meter_replacement(
+        _db_path(),
+        replacement_date=f("replacement_date"),
+        new_meter_id=f("new_meter_id"),
+        opening_reading=f("opening_reading"),
+    )
+    return RedirectResponse(url="/readings", status_code=303)
 
 
 def _parse_multipart(content_type: str, raw: bytes):

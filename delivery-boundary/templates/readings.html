@@ -72,6 +72,47 @@
     </section>
     {% endif %}
 
+    {% if pending %}
+    <section aria-labelledby="pending-heading" class="pending">
+      <h2 id="pending-heading">Pending confirmation — lower reading</h2>
+      <p class="note"><strong>Not accepted; no forecast update; actual consumption unchanged.</strong> A reading strictly lower than the previous accepted reading on the same meter + cycle is held pending. <strong>You must choose; nothing is auto-chosen:</strong> Correct Typo OR Confirm Meter Replacement. (BR-07(b), FR-05.3)</p>
+      {% for p in pending %}
+      <article class="pending-item">
+        <p>Pending reading <code>{{ p.reading_id }}</code>: value <strong>{{ p.reading_value }}</strong> on {{ p.reading_date }}, meter <code>{{ p.meter_id }}</code>, cycle <code>{{ p.cycle_id }}</code>. Status: {{ p.reading_status }}.</p>
+        <div class="choice">
+          <h3>1. Correct Typo</h3>
+          <form method="post" action="/readings/{{ p.reading_id }}/correct-typo">
+            <label>Corrected reading value <input type="text" name="corrected_value" required></label>
+            <label>Corrected date <input type="text" name="corrected_date" value="{{ p.reading_date }}"></label>
+            <button type="submit">Correct Typo (re-validate)</button>
+          </form>
+        </div>
+        <div class="choice">
+          <h3>2. Confirm Meter Replacement</h3>
+          <form method="post" action="/readings/{{ p.reading_id }}/confirm-replacement">
+            <label>Replacement date <input type="text" name="replacement_date" placeholder="YYYY-MM-DD" required></label>
+            <label>New meter ID <input type="text" name="new_meter_id" required></label>
+            <label>Opening reading on new meter <input type="text" name="opening_reading" required></label>
+            <button type="submit">Confirm Meter Replacement</button>
+          </form>
+          <p class="note">Separate baseline; old-meter readings preserved; no cross-meter subtraction (BR-10). Replacement date + new meter + opening reading required; nothing invented.</p>
+        </div>
+      </article>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    <section aria-labelledby="replacement-heading">
+      <h2 id="replacement-heading">Declare meter replacement</h2>
+      <form method="post" action="/meter-replacement" aria-label="Declare meter replacement">
+        <p class="note">Proactive replacement (EC-48), even when the new meter's reading is NOT lower. Separate baseline; old-meter history preserved; no cross-meter subtraction. Requires replacement date + new meter id + opening reading on new meter; nothing invented; nothing auto-chosen.</p>
+        <label>Replacement date <input type="text" name="replacement_date" placeholder="YYYY-MM-DD" required></label>
+        <label>New meter ID <input type="text" name="new_meter_id" required></label>
+        <label>Opening reading on new meter <input type="text" name="opening_reading" required></label>
+        <button type="submit">Declare Meter Replacement</button>
+      </form>
+    </section>
+
     <section aria-labelledby="history-heading">
       <h2 id="history-heading">Reading history — Entered Meter Readings</h2>
       <p class="note">Accepted manual readings preserved with cycle + meter IDs; never overwritten; not projections (BR-21, CON-03, NFR-04).</p>

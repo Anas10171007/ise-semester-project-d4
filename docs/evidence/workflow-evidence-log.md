@@ -150,4 +150,35 @@ Append-only log. One entry per completed slice. Records slice ID, requirements, 
   - Real uvicorn boot + httpx + sqlite3 (clean DB; tmp attachments; cleaned): `SERVER_READY=True`, `WITH_IMAGE_303=True`, `READING_1085=True`, `CONSUMPTION_85=True`, `VIEW_REF=True`, `ATTACHMENT_SERVED=True`, `NO_OCR_WORDS=True`, `WITHOUT_IMAGE_303=True`, `EC11_400=True`, `UNSUPPORTED_400=True`, `READING_ROWS=2`, `ATTACHMENT_ROWS=1`, `REF_ONLY=1`, `ROOT_200=True`; clean uvicorn. PASS.
 - **Not run / not claimed:** no forecasting/threshold/lower-reading; no NFR; no acceptance-test execution; no human usability test; G-04 not claimed closed beyond slice; PRD OQs open.
 - **Conflict / honesty flagged (not silently resolved):** AGENTS "no image-based validation" vs checklist reject-unsupported-type + >5MB. Resolved: validate only file type (ext+content-type+size+nonempty), NOT image content; no OCR/extraction/reading-data-from-image. `python-multipart` NOT added (no new tech); stdlib `email`.
-- **Next:** Slice 06 (human-authorized)."
+- **Next:** Slice 06 (human-authorized).
+
+---
+
+## Slice 05 — Human review: ACCEPTED + attachment-validation resolution confirmed
+
+- **Date:** 2026-11-27
+- **Decision (human):** Slice 05 ACCEPTED. Optional reference-only bill image attachment, BR-19/CON-05, EC-11/EC-42, reading-integrity, no OCR/extraction/auto-fill/image-based-validation, local `data/attachments/`, SQLite `reading_attachment`, UI, tests, living artifacts (plan-v05.md + this log) confirmed.
+- **Attachment-validation resolution (team-confirmed):** validate **file type (PNG/JPG/JPEG/WEBP), non-empty content, and `<= 5 MB` size cap** WITHOUT inspecting image contents or extracting text. Matches Slice 05 implementation; no image-based validation; no OCR; no extraction; no auto-population; PRD OQ-12 + retention (OQ-10) remain open; nothing invented.
+- **Next:** Slice 06 (human-authorized).
+
+---
+
+## Slice 06 — Lower-Reading Flagging & Confirmed Meter Replacement Flow (`FR-05.3`, `FR-06.2`, `BR-07(b)`, `BR-10`, `EC-37`, `EC-48`, `G-11`)
+
+- **Slice ID:** 06
+- **Mode:** AFK (single slice; human review required before Slice 07; no interactive clarification; nothing silently resolved).
+- **Requirements / ADRs:** FR-05.3, FR-06.2, FR-05.2, FR-11.5, FR-11.4, FR-06.3; BR-07(b), BR-10, BR-09, BR-21; CON-09, CON-03; EC-37, EC-48, G-11, AC-05.3/AC-05.4/AC-06.2; OQ-15 working per ratified ADR-009 (PRD OQ-15 open; effect on warnings + remaining-cycle forecast not resolved). ADR-001/002/003/004/006/007/**ADR-009 accepted**. **No forecasting (Slice 07); no full Threshold (Slice 09); no invented; PRD not rewritten; PRD OQs remain open; no new tech/module; no auth; no scheduler.**
+- **Plan snapshot:** `docs/plans/plan-v06.md` (v06).
+- **Architecture:** vertical slice UI→workflows→published-interface→internal→SQLite→tests; Reading owns `reading_status` pending + re-validation + accepted intact; **app-workflows coordinates; Baseline creates separate meter baseline (BR-10); no reverse Baseline→Reading**; no rules in workflows/UI; atomic; no cross-meter subtraction; no forecast; no scenario.
+- **Tests run (actual):**
+  - `python -m pytest -v` -> **PASS, 175 passed, 1 warning in ~8.7s** (Python 3.14.0, pytest 9.2.0). 8 conformance + 13 slice-01 + 23 slice-02 + 43 slice-03 + 38 slice-04 + 31 slice-05 + 19 slice-06. Warning = third-party StarletteDeprecationWarning (httpx2).
+  - `python -m pytest tests/slice_06 -v` -> **19 passed**.
+    - **BR-07(b):** strictly-lower pending; not accepted; no auto-chosen; no forecast update; actual unchanged; pending not counted; equal/higher accepted; same meter+cycle.
+    - **Correct Typo:** re-validate like new; 150→pending→1250 accepted; invalid rejected + pending retained; accepted untouched; original discarded; (AC-05.3).
+    - **Confirm Replacement (BR-10):** quality gate 1200/1250→50→MTR-2 baseline 50; old MTR-1 intact; separate; pending discarded; no cross-meter subtraction; required fields; invalid rejected; atomic rollback; (AC-05.4/AC-06.2; OQ-15).
+    - **EC-48:** proactive + non-lower 1500 separate baseline; old preserved.
+    - negative pending no recalc; no forecast table. UI pending + two choices + proactive; PRG; 400. Conformance PASS.
+  - Real uvicorn boot + httpx + sqlite3 (clean DB): `SERVER_READY=True`, `PENDING_SHOWN=True`, `TWO_CHOICES=True`, `NOT_AUTO_CHOSEN=True`, `CORRECTED_1250=True`, `PENDING_CLEARED=True`, `OLD_METER_ACCEPTED=[1200,1250]`, `PENDING_COUNT=0`, `NEW_METER_MTR2=True`, `BASELINES=[(MTR-1,1000),(MTR-2,50)]`, `OLD_READINGS_INTACT=[1200,1250]`, `NEW_METER_NO_CROSS_SUBTRACT=50`, `PENDING_AFTER=0`, `ROOT_200=True`; clean uvicorn. PASS.
+- **Not run / not claimed:** no forecasting/threshold; no NFR; no acceptance-test execution; no human usability test; G-11 not claimed closed beyond slice; PRD OQs open.
+- **Conflict / honesty flagged (not silently resolved):** PRD OQ-15 replacement details open; slice-6 working per checklist + ratified ADR-009; effect on warnings + remaining-cycle forecast not resolved (Slice-07/09); not claimed final; PRD not rewritten. Slice-4 accepted-reading guarantees preserved; slice-5 image on lower reading reference-only on pending; no OCR.
+- **Next:** Slice 07 (human-authorized)."

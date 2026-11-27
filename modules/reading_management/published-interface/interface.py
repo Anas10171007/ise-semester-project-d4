@@ -135,16 +135,100 @@ def submit_reading(
     # note optional; no invented content
     clean_note = None if note is None else str(note)
 
+    reading_day_iso = reading_day.isoformat()
+
+    # Slice 06 BR-07(b): strictly LOWER than previous ACCEPTED reading on SAME
+    # meter + cycle => hold as pending_confirmation; NOT accepted; NOT silently
+    # accepted; NOT auto-corrected; NOT auto meter-replacement; no forecast
+    # update; actual consumption unchanged. User must choose Correct Typo OR
+    # Confirm Meter Replacement (never chosen by system; app-workflows
+    # coordinates Baseline Management for BR-10 replacement baseline).
+    previous = _repo.get_previous_accepted_reading(connection, cycle_id=cycle_id, meter_id=meter)
+    if previous is not None and value < float(previous["reading_value"]):
+        return _repo.insert_pending_reading(
+            connection,
+            cycle_id=cycle_id,
+            meter_id=meter,
+            reading_value=value,
+            reading_date=reading_day_iso,
+            note=clean_note,
+            reading_id=reading_id,
+            pending_reason=(
+                f"reading {value} strictly lower than previous accepted reading "
+                f"{previous['reading_value']} on meter {meter} + cycle {cycle_id}; "
+                "BR-07(b): choose Correct Typo or Confirm Meter Replacement; not accepted; no forecast update."
+            ),
+        )
+
     # insert-only accepted; never overwrites; prior untouched
     return _repo.insert_accepted_reading(
         connection,
         cycle_id=cycle_id,
         meter_id=meter,
         reading_value=value,
-        reading_date=reading_day.isoformat(),
+        reading_date=reading_day_iso,
         note=clean_note,
         reading_id=reading_id,
     )
+
+
+def resolve_pending_correction(
+    connection: sqlite3.Connection,
+    *,
+    pending_reading_id: str,
+    corrected_value,
+    corrected_date: str | None = None,
+    meter_id: str | None = None,
+    note: str | None = None,
+    reading_id: str | None = None,
+) -> dict:
+    """BR-07(b) Correct Typo: discard pending; RE-VALIDATE corrected like any new reading.
+
+    Never auto-chosen; corrected value validated (numeric/non-negative/in-cycle/
+    meter/active-cycle); if corrected is valid + not lower -> accepted; if
+    corrected is still strictly lower -> a NEW pending; if invalid -> raises and
+    the original pending is NOT discarded. No forecast; no baseline change.
+    """
+
+    pending = _repo.get_pending_reading(connection, pending_reading_id)
+    if pending is None:
+        raise ValueError(f"No pending_confirmation reading {pending_reading_id!r} to correct.")
+
+    corrected_day = corrected_date or pending["reading_date"]
+    meter = meter_id or pending["meter_id"]
+    clean_note = pending["note"] if note is None else note
+
+    # re-validate + insert corrected like any new reading (original pending not counted; not accepted)
+    result = submit_reading(
+        connection,
+        reading_value=corrected_value,
+        reading_date=corrected_day,
+        meter_id=meter,
+        note=clean_note,
+        cycle_id=pending["cycle_id"],
+        reading_id=reading_id,
+    )
+    # original pending discarded (replaced by corrected); accepted readings untouched
+    _repo.discard_pending_reading(connection, pending_reading_id)
+    return result
+
+
+def get_pending_readings(connection: sqlite3.Connection, *, cycle_id: str | None = None, meter_id: str | None = None) -> list[dict]:
+    return _repo.list_pending_readings(connection, cycle_id=cycle_id, meter_id=meter_id)
+
+
+def get_pending_reading(connection: sqlite3.Connection, reading_id: str) -> dict | None:
+    return _repo.get_pending_reading(connection, reading_id)
+
+
+def discard_pending_reading(connection: sqlite3.Connection, reading_id: str) -> bool:
+    """Discard a pending_confirmation reading (e.g., resolving replacement). Accepted readings untouched."""
+
+    return _repo.discard_pending_reading(connection, reading_id)
+
+
+def get_previous_accepted_reading(connection: sqlite3.Connection, *, cycle_id: str, meter_id: str) -> dict | None:
+    return _repo.get_previous_accepted_reading(connection, cycle_id=cycle_id, meter_id=meter_id)
 
 
 def list_reading_history(

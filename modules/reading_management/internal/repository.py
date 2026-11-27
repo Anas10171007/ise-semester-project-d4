@@ -43,7 +43,7 @@ from datetime import date
 TABLE = "reading"
 
 STATUS_ACCEPTED = "accepted"
-# (Slice 06 will add 'pending_confirmation'; not in Slice 04.)
+STATUS_PENDING = "pending_confirmation"  # Slice 06 BR-07(b)
 
 UNAVAILABLE = "unavailable"
 
@@ -146,3 +146,75 @@ def list_readings(connection: sqlite3.Connection, *, cycle_id: str | None = None
     sql += " WHERE " + " AND ".join(clauses)
     sql += " ORDER BY reading_date ASC, created_at ASC, reading_id ASC"
     return [_row(r) for r in connection.execute(sql, params).fetchall()]
+
+
+def insert_pending_reading(
+    connection: sqlite3.Connection,
+    *,
+    cycle_id: str,
+    meter_id: str,
+    reading_value: float,
+    reading_date: str,
+    note: str | None,
+    reading_id: str | None = None,
+    pending_reason: str | None = None,
+) -> dict:
+    """Slice 06 BR-07(b): hold a strictly-lower reading as pending_confirmation.
+
+    NOT accepted; NOT in accepted history; does NOT update forecast; does NOT
+    alter actual consumption; nothing invented; NOT auto-corrected; NOT auto
+    meter-replacement. User must choose Correct Typo OR Confirm Meter
+    Replacement; never chosen by system.
+    """
+
+    rid = (reading_id or f"reading-{uuid.uuid4().hex}").strip()
+    connection.execute(
+        f"INSERT INTO {TABLE} (reading_id, cycle_id, meter_id, reading_value, reading_date, note, reading_status) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (rid, cycle_id, meter_id, reading_value, reading_date, note, STATUS_PENDING),
+    )
+    row = get_reading(connection, rid)
+    if row is not None:
+        row["pending_reason"] = pending_reason
+    return row
+
+
+def get_previous_accepted_reading(connection: sqlite3.Connection, *, cycle_id: str, meter_id: str) -> dict | None:
+    """Latest ACCEPTED reading on same meter + cycle (by reading_date, created_at). Pending not counted."""
+
+    row = connection.execute(
+        f"""
+        SELECT reading_id, cycle_id, meter_id, reading_value, reading_date, note, reading_status, created_at
+        FROM {TABLE}
+        WHERE cycle_id = ? AND meter_id = ? AND reading_status = ?
+        ORDER BY reading_date DESC, created_at DESC, reading_id DESC
+        LIMIT 1
+        """,
+        (cycle_id, meter_id, STATUS_ACCEPTED),
+    ).fetchone()
+    return _row(row) if row else None
+
+
+def list_pending_readings(connection: sqlite3.Connection, *, cycle_id: str | None = None, meter_id: str | None = None) -> list[dict]:
+    sql = f"SELECT reading_id, cycle_id, meter_id, reading_value, reading_date, note, reading_status, created_at FROM {TABLE} WHERE reading_status = ?"
+    params: list = [STATUS_PENDING]
+    if cycle_id is not None:
+        sql += " AND cycle_id = ?"; params.append(cycle_id)
+    if meter_id is not None:
+        sql += " AND meter_id = ?"; params.append(meter_id)
+    sql += " ORDER BY reading_date ASC, created_at ASC, reading_id ASC"
+    return [_row(r) for r in connection.execute(sql, params).fetchall()]
+
+
+def get_pending_reading(connection: sqlite3.Connection, reading_id: str) -> dict | None:
+    row = get_reading(connection, reading_id)
+    return row if (row and row["reading_status"] == STATUS_PENDING) else None
+
+
+def discard_pending_reading(connection: sqlite3.Connection, reading_id: str) -> bool:
+    """Remove a pending_confirmation reading (resolved). Accepted readings are never touched."""
+
+    cur = connection.execute(
+        f"DELETE FROM {TABLE} WHERE reading_id = ? AND reading_status = ?",
+        (reading_id, STATUS_PENDING),
+    )
+    return cur.rowcount > 0

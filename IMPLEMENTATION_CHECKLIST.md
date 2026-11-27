@@ -108,7 +108,7 @@ Next Checkmark to Execute After Approval:
     - *Functional:* Submit reading with valid PNG/JPG image -> attachment saved and viewable as reference; submit reading without image -> succeeds normally (`AC-01.3`).
     - *Negative & BVA:* Upload image with empty reading value -> rejected with prompt for manual entry (`EC-11`); reject unsupported file types (`.exe`, `.pdf`) or files `> 5 MB`.
 
-- [ ] **Slice 06: Lower-Reading Flagging & Confirmed Meter Replacement Flow (`FR-05.3`, `FR-06.2`, `BR-07(b)`, `BR-10`, `EC-37`, `EC-48`, `G-11`)**
+- [x] **Slice 06: Lower-Reading Flagging & Confirmed Meter Replacement Flow (`FR-05.3`, `FR-06.2`, `BR-07(b)`, `BR-10`, `EC-37`, `EC-48`, `G-11`)**
   - **Scope & Deliverables:**
     - Implement lower-reading interception in `Reading Management` (`BR-07(b)`): when a submitted reading is strictly lower than the previous accepted reading on the same meter and cycle, hold it in `pending_confirmation` status without accepting it or updating forecasts.
     - Build the UI resolution prompt offering two explicit choices (never chosen automatically by the system): (1) **Correct Typo** (re-validates corrected number), or (2) **Confirm Meter Replacement** (collects replacement date, new meter identifier, and opening reading on the new meter per `OQ-15`).

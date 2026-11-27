@@ -1,6 +1,6 @@
 # Reading Management
 
-**Status:** Slice 04 + Slice 05 implemented (manual readings + BR-07(a) + D-19 actual consumption + optional reference-only bill image).
+**Status:** Slice 04 + 05 + 06 implemented (manual readings + BR-07(a) + D-19 + reference-only bill image + BR-07(b) lower-reading pending + meter replacement).
 
 ## Responsibility (architecture.md §5, ADR-002)
 Manual meter-reading entry, validation, accepted readings and reading history. Derives actual cycle-to-date consumption (D-19), cycle-to-cycle difference (D-26 — Slice 14), target-progress figures (D-28 — Slice 12).
@@ -26,8 +26,14 @@ Manual meter-reading entry, validation, accepted readings and reading history. D
 - allowed PNG/JPG/JPEG/WEBP; **max 5 MB**; non-empty; safe ext + content-type + size; not image content; unsupported rejected; safe name; no path traversal; **file local under `data/attachments/`; no service**; metadata linked reading+cycle; **viewable reference**. OQ-12 working per checklist + ADR-009; PRD OQ-12 + retention (OQ-10) open.
 - no new tech (stdlib email multipart in delivery; no python-multipart).
 
-## NOT in Slice 04/05
-Lower-reading interception + pending_confirmation + meter replacement = **Slice 06** (BR-07(b), BR-10); cycle-to-cycle diff = **Slice 14**; target progress = **Slice 12**; forecasts = **Slice 07**; reading-cadence outdated = **Slice 08**.
+## Slice 06 implemented
+- `reading_status` `pending_confirmation`; `submit_reading` intercepts **strictly lower than previous accepted on same meter + cycle** → **pending_confirmation; not accepted; no forecast update; actual unchanged; nothing auto-chosen** (BR-07(b), FR-05.3).
+- `resolve_pending_correction` (**Correct Typo**: discard pending; **re-validate corrected like any new reading**; invalid leaves pending; accepted untouched).
+- `get_pending_readings`, `get_pending_reading`, `discard_pending_reading`, `get_previous_accepted_reading`.
+- **Confirm Meter Replacement + proactive Declare (EC-48):** app-workflows coordinates; **Baseline Management creates separate meter baseline** (`add_meter_baseline`); replacement_date + new_meter_id + opening_reading required; old meter readings + baselines preserved; **no cross-meter subtraction**; atomic; nothing invented; no forecast. (BR-10.) OQ-15 working per ratified ADR-009; PRD OQ-15 open.
+
+## NOT in Slice 04/05/06
+cycle-to-cycle diff = **Slice 14**; target progress = **Slice 12**; forecasts = **Slice 07**; reading-cadence outdated = **Slice 08**.
 
 ## Open questions preserved
 OQ-03 (working per ADR-009; PRD open), **OQ-14** (slice-04 working per checklist + ADR-009; full ruleset not claimed; PRD open; no invented rules), **OQ-17 D-19 derivation-rule details remain open in PRD (D-19 ownership only); slice-04 working per checklist + ratified ADR-009; not claimed final**, OQ-15, OQ-16, OQ-10.

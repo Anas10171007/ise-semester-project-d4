@@ -143,7 +143,7 @@ def get_root_dashboard_state(db_path: str | Path) -> dict:
 
     return {
         "title": "Household Electricity Consumption Forecasting Application",
-        "slice": "Slice 05 — household/provider + cycle/baseline + reset + manual readings + D-19 + optional reference-only bill image; no forecasts/thresholds/scenarios/verified tariffs yet",
+        "slice": "Slice 06 — household/provider + cycle/baseline + reset + readings + D-19 + reference-only image + BR-07(b) pending + meter replacement; no forecasts/thresholds/scenarios/verified tariffs yet",
         "architecture": "Modular Monolith (ADR-001); 10 domain modules; in-process published interfaces (ADR-004)",
         "module_count": len(modules_view),
         "modules": modules_view,
@@ -522,6 +522,153 @@ def submit_reading(
     finally:
         connection.close()
     return result
+
+
+# ---------------------------------------------------------------------------
+# Slice 06 — Lower-Reading Flagging & Confirmed Meter Replacement Flow
+# (FR-05.3, FR-06.2, BR-07(b), BR-10, EC-37, EC-48, G-11; OQ-15 per ADR-009)
+#
+# Cross-module COORDINATION ONLY through published interfaces (ADR-006).
+# Reading Management owns lower-reading interception + pending_confirmation;
+# Baseline Management CREATES the separate meter baseline (BR-10); nothing
+# auto-chosen; no reverse Baseline->Reading; old meter readings + baselines
+# preserved; NO cross-meter subtraction; no forecast update; no rules here.
+# ---------------------------------------------------------------------------
+
+def get_pending_readings(db_path: str | Path, *, cycle_id: str | None = None, meter_id: str | None = None) -> list[dict]:
+    db_path = Path(db_path)
+    initialize_application(db_path)
+    reading = _reading_module()
+    connection = _connect(db_path)
+    try:
+        return reading.get_pending_readings(connection, cycle_id=cycle_id, meter_id=meter_id)
+    finally:
+        connection.close()
+
+
+def get_pending_reading(db_path: str | Path, reading_id: str) -> dict | None:
+    db_path = Path(db_path)
+    initialize_application(db_path)
+    reading = _reading_module()
+    connection = _connect(db_path)
+    try:
+        return reading.get_pending_reading(connection, reading_id)
+    finally:
+        connection.close()
+
+
+def resolve_pending_correction(
+    db_path: str | Path,
+    *,
+    pending_reading_id: str,
+    corrected_value,
+    corrected_date: str | None = None,
+    meter_id: str | None = None,
+    note: str | None = None,
+    reading_id: str | None = None,
+) -> dict:
+    """Slice 06 Correct Typo: re-validate corrected reading like any new reading; one transaction."""
+
+    db_path = Path(db_path)
+    initialize_application(db_path)
+    reading = _reading_module()
+    connection = _connect(db_path)
+    try:
+        with connection:
+            result = reading.resolve_pending_correction(
+                connection,
+                pending_reading_id=pending_reading_id,
+                corrected_value=corrected_value,
+                corrected_date=corrected_date,
+                meter_id=meter_id,
+                note=note,
+                reading_id=reading_id,
+            )
+    finally:
+        connection.close()
+    return result
+
+
+def confirm_meter_replacement(
+    db_path: str | Path,
+    *,
+    replacement_date,
+    new_meter_id,
+    opening_reading,
+    pending_reading_id: str | None = None,
+    cycle_id: str | None = None,
+    baseline_id: str | None = None,
+) -> dict:
+    """Slice 06 Confirm Meter Replacement (BR-07(b)->BR-10) + EC-48: separate meter baseline; one transaction.
+
+    Discards the pending lower reading (if any); **Baseline Management creates a
+    separate meter baseline**; old-meter readings + old baseline preserved;
+    NEVER subtracts old meter's last reading from new meter; no cross-meter
+    subtraction; replacement_date + new_meter_id + opening_reading required;
+    nothing invented; no forecast; no rules here. (Slice-06 confirmation is
+    user-initiated; nothing auto-chosen.)
+    """
+
+    db_path = Path(db_path)
+    initialize_application(db_path)
+    reading = _reading_module()
+    baseline = _baseline_module()
+    connection = _connect(db_path)
+    try:
+        with connection:
+            cid = cycle_id
+            if pending_reading_id is not None:
+                pending = reading.get_pending_reading(connection, pending_reading_id)
+                if pending is None:
+                    raise ValueError(f"No pending_confirmation reading {pending_reading_id!r}.")
+                cid = cid or pending["cycle_id"]
+                reading.discard_pending_reading(connection, pending_reading_id)
+            if cid is None:
+                cid_cycle = baseline.get_active_cycle(connection)
+                if cid_cycle is None:
+                    raise ValueError("No active cycle / baseline; request baseline information (EC-36).")
+                cid = cid_cycle["cycle_id"]
+            new_baseline = baseline.add_meter_baseline(
+                connection,
+                cycle_id=cid,
+                meter_id=new_meter_id,
+                opening_reading=opening_reading,
+                baseline_date=replacement_date,
+                baseline_id=baseline_id,
+            )
+    finally:
+        connection.close()
+    return {
+        "resolved": True,
+        "cycle_id": cid,
+        "new_meter_baseline": new_baseline,
+        "old_meter_history_preserved": True,
+        "cross_meter_subtraction": False,
+        "pending_discarded": pending_reading_id is not None,
+        "no_forecast_update": True,
+    }
+
+
+def declare_meter_replacement(
+    db_path: str | Path,
+    *,
+    replacement_date,
+    new_meter_id,
+    opening_reading,
+    cycle_id: str | None = None,
+    baseline_id: str | None = None,
+) -> dict:
+    """EC-48 proactive Declare Meter Replacement (even when reading NOT lower). Separate baseline; preserve old; one transaction."""
+
+    return confirm_meter_replacement(
+        db_path,
+        replacement_date=replacement_date,
+        new_meter_id=new_meter_id,
+        opening_reading=opening_reading,
+        pending_reading_id=None,
+        cycle_id=cycle_id,
+        baseline_id=baseline_id,
+    )
 
 
 def submit_reading_with_optional_image(
