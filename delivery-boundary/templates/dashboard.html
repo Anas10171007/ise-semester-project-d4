@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ state.title }} — Dashboard (Slice 01)</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header>
+    <h1>{{ state.title }}</h1>
+    <p class="tagline">
+      Residential household bill-payers in Pakistan. Manual meter readings;
+      transparent end-of-cycle <strong>estimates</strong>; uncertainty;
+      in-app-only warnings. <strong>No real-time monitoring.</strong>
+    </p>
+    <p class="slice-status">{{ state.slice }}</p>
+  </header>
+
+  <main id="main">
+    <section aria-labelledby="arch-heading">
+      <h2 id="arch-heading">Architecture</h2>
+      <p>{{ state.architecture }}</p>
+      <p>
+        <strong>{{ state.module_count }}</strong> domain modules wired in-process.
+        Supporting areas (not domain modules):
+        {% for area in state.supporting_areas_not_modules %}
+          <code>{{ area }}</code>{% if not loop.last %}, {% endif %}
+        {% endfor %}.
+      </p>
+    </section>
+
+    <section aria-labelledby="modules-heading">
+      <h2 id="modules-heading">Domain modules</h2>
+      <table>
+        <caption>All ten approved domain modules (architecture.md §5, ADR-002)</caption>
+        <thead>
+          <tr>
+            <th scope="col">Module</th>
+            <th scope="col">Name</th>
+            <th scope="col">Wired in-process</th>
+            <th scope="col">Published interface</th>
+            <th scope="col">Owned tables (Slice 01)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in state.modules %}
+          <tr>
+            <td><code>{{ m.module }}</code></td>
+            <td>{{ m.display_name }}</td>
+            <td>{{ "yes" if m.wired_in_process else "no" }}</td>
+            <td><code>{{ m.published_interface }}</code></td>
+            <td>{{ m.owned_tables | length }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section aria-labelledby="db-heading">
+      <h2 id="db-heading">Shared SQLite database</h2>
+      <p>Schema version: <strong>{{ state.schema_version }}</strong></p>
+      <p>Database file: <code>{{ state.database.db_path }}</code></p>
+      <p>Tables initialized:
+        {% if state.database.tables %}
+          {% for t in state.database.tables %}<code>{{ t }}</code>{% if not loop.last %}, {% endif %}{% endfor %}
+        {% else %}none{% endif %}
+      </p>
+      <p class="note">One shared database; logical module ownership; module-prefixed tables (ADR-003). No domain data stored in Slice 01.</p>
+    </section>
+
+    <section aria-labelledby="notices-heading">
+      <h2 id="notices-heading">Status &amp; constraints</h2>
+      <ul>
+        {% for notice in state.notices %}
+        <li>{{ notice }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <p>Slice 01 scaffold. No domain functionality yet. See docs/adr/ADR-009.</p>
+  </footer>
+</body>
+</html>

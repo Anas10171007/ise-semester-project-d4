@@ -57,7 +57,7 @@ Next Checkmark to Execute After Approval:
 
 ### Phase 1: Stage 2 Validation, Tech Stack Lock & Project Foundation
 
-- [ ] **Slice 01: Stage 2 Context Validation, Tech Stack Lock (`ADR-009`), Living Plan (`plan-v01.md`) & App Skeleton**
+- [x] **Slice 01: Stage 2 Context Validation, Tech Stack Lock (`ADR-009`), Living Plan (`plan-v01.md`) & App Skeleton**
   - **Scope & Deliverables:**
     - Resolve PRD open questions (`OQ-01`–`OQ-24`) using the concrete working decisions in `Final_Validated_PRD.md` Appendix C (explicit start/end cycle dates, cycle-to-date + observed daily rate × remaining days, Low confidence default, unrounded threshold comparison, non-removable 200-unit mandatory warning, reference-only image limits) and document them in `docs/adr/ADR-009-tech-stack-and-working-decisions.md`.
     - Lock the zero-friction local stack in `ADR-009` (with alternatives and trade-offs documented for the final CCP report): **Python 3.11+**, **FastAPI**, **SQLite** (single shared DB with module-prefixed tables and ACID transactions), **Jinja2 + semantic HTML/CSS/Vanilla JS** for `delivery-boundary/`, and **pytest** for verification.
