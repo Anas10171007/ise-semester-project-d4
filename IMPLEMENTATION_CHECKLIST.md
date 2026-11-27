@@ -81,7 +81,7 @@ Next Checkmark to Execute After Approval:
     - *Functional:* Save household label + provider -> reload -> values persist and pre-populate new-cycle form; edit details -> updates persist (`EC-44`).
     - *Negative:* Change provider from Provider A to Provider B -> old provider verification state is cleared (`EC-45`); blank household label still works without blocking forecasting.
 
-- [ ] **Slice 03: Billing-Cycle & Meter Baseline Configuration and New-Cycle Reset (`FR-01.1`, `FR-06.1`, `FR-06.3`, `FR-06.4`, `BR-09`, `BR-18`, `EC-02`, `EC-12`, `EC-36`)**
+- [x] **Slice 03: Billing-Cycle & Meter Baseline Configuration and New-Cycle Reset (`FR-01.1`, `FR-06.1`, `FR-06.3`, `FR-06.4`, `BR-09`, `BR-18`, `EC-02`, `EC-12`, `EC-36`)**
   - **Scope & Deliverables:**
     - Implement `Baseline Management` (`published-interface/` + `internal/`) to create and retrieve active billing cycles (explicit `start_date`, `end_date`, `cycle_label`) and meter baselines (`meter_id`, `opening_reading`, `baseline_date`, `cycle_id`), plus calculate elapsed days and remaining days consistently (`OQ-03`).
     - Enforce fresh cycle baselines (`BR-09`): starting a new billing cycle archives/closes the prior cycle without carrying forward the previous cycle's consumption total, and coordinates via `application-workflows/` with `Threshold Management` to reset cycle-specific warning trigger states to `armed` while preserving configured threshold values (`BR-18`, `EC-39`).

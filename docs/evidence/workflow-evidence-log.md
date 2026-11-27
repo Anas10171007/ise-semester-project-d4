@@ -57,3 +57,33 @@ Append-only log. One entry per completed slice. Records slice ID, requirements, 
   - Real uvicorn boot + httpx + sqlite3 (clean DB): `SERVER_READY=True`, `GET_SETTINGS_200=True`, `POST_SETTINGS_303=True`, `LABEL_PERSISTED=True`, `PROVIDER_PERSISTED=True`, `UNVERIFIED_SHOWN=True`, `FR073_NOTE=True`, `PROVIDER_CHANGED=True`, `ROOT_200=True`, `TABLES=[app_module_registry,app_schema_migrations,billing_provider_catalog,billing_provider_profile,household_profile]`, `CATALOG_ROWS=11`, `HOUSEHOLD_LABEL=Home`, `SELECTED_PROVIDER=('mepco','unverified')`; clean uvicorn startup. PASS.
 - **Not run / not claimed:** no reading/forecast/threshold/scenario/tariff verification logic; no NFR; no acceptance-test execution; no human usability test.
 - **Conflicts raised / resolved:** none new. Honored ADR-009 + ratified working decisions without treating PRD OQs as resolved in PRD; provider list = selection-only (not verified coverage); EC-45 clearing + no verified tariff in Slice 02 (Slice 11 owns verified dataset); single household; no FR-17 target in Slice 02.
+
+---
+
+## Slice 02 — Human review: ACCEPTED
+
+- **Date:** 2026-11-27
+- **Decision (human):** Slice 02 ACCEPTED. Household profile setup, reuse across cycles, provider management, EC-44/EC-45 provider-change verification clearing, SQLite persistence, tests, living artifacts (plan-v02.md + this log) confirmed. Human acceptance only; **no claim of PRD re-validation, no new requirement, no open question resolved, no test claimed beyond retained outputs.**
+- **Next:** Slice 03 (human-authorized).
+
+---
+
+## Slice 03 — Billing-Cycle & Meter Baseline Configuration and New-Cycle Reset (`FR-01.1`, `FR-06.1`, `FR-06.3`, `FR-06.4`, `BR-09`, `BR-18`, `EC-02`, `EC-12`, `EC-36`)
+
+- **Slice ID:** 03
+- **Mode:** AFK (single slice; human review required before Slice 04; no interactive clarification; nothing silently resolved).
+- **Requirements / ADRs:** FR-01.1, FR-06.1, FR-06.3, FR-06.4, FR-07.3(no carryover); BR-09, BR-18, BR-21, BR-16(no scenario mix); EC-02, EC-12, EC-36, EC-39; OQ-03 ratified working per ADR-009. ADR-001/002/003/004/005/006/007/**ADR-009 accepted**. **No readings (Slice 04); no forecasting (Slice 07); full Threshold Management incl. mandatory-200 + config CRUD (Slice 09); meter-replacement flow (Slice 06); no invented rules; PRD not rewritten; PRD OQs remain open; no new tech; no auth; no scheduler.**
+- **Plan snapshot:** `docs/plans/plan-v03.md` (v03).
+- **Architecture:** vertical slice UI→workflows→published-interface→internal→SQLite→tests; Baseline owns `baseline_cycle`+`baseline_meter`; Threshold owns `threshold_warning_state` reset (BR-18); no cross-module internal/DB; no domain rules in workflows/UI; no reading access; no reverse Baseline→Reading; **BR-09+BR-18 in ONE atomic transaction; rollback; nothing partial; nothing carried over; history preserved; no consumption; no scenario mixing.**
+- **Tests run (actual):**
+  - `python -m pytest -v` -> **PASS, 87 passed, 1 warning in ~3.8s** (Python 3.14.0, pytest 9.2.0). 8 conformance + 13 slice-01 + 23 slice-02 + 43 slice-03. Warning = third-party StarletteDeprecationWarning (httpx2).
+  - `python -m pytest tests/slice_03 tests/architecture-conformance -v` -> **51 passed**.
+    - Functional: create+retrieve active cycle; meter baseline; opening reading entered; separate meter; UI; PRG; BR-18 reset; atomic new-cycle.
+    - FR-06.1/BR-09: Cycle1->Cycle2; C1 intact+archived (BR-21); C2 active; 0 carried; fresh; no previous total; no consumption/reading cols; nothing copied.
+    - BR-18/FR-06.4: triggered->armed; unrelated untouched; prior preserved; only threshold_warning_state modified; no threshold_config; no scenario; no mandatory-200 added.
+    - FR-06.3: correct cycle_id+meter_id; separate meters; no cross-meter subtraction.
+    - EP/BVA negative: missing dates; invalid ISO; **end<=start** rejected; end==start rejected; end==start+1 accepted; missing meter/baseline; nonnumeric+negative opening; zero allowed; nothing persisted; atomic rollback; clamped remaining/elapsed; ending-today=0; current-local-date; HTTP 400.
+    - Architecture conformance PASS.
+  - Real uvicorn boot + httpx + sqlite3 (clean DB): `SERVER_READY=True`, `GET_CYCLES_200=True`, `CREATE_C1_303=True`, `START_NEW_303=True`, `BOTH_CYCLES=True`, `C1_ARCHIVED=True`, `INVALID_400=True`, `MISSING_400=True`, `CYCLES=[Cycle1 archived, Cycle2 active]`, `METERS=2`, `ACTIVE=Cycle 2`, `WARN_ARMED=0 triggered`, `ROOT_200=True`; clean uvicorn. PASS.
+- **Not run / not claimed:** no reading/forecast/threshold-CRUD; no NFR; no acceptance-test execution; no human usability test.
+- **Conflict flagged (not silently resolved):** checklist says reject `end_date <= start_date` AND test a 1-day-cycle boundary; `end_date` last-day-inclusive makes a same-day 1-day cycle `end==start`, which `end_date <= start_date` rejects. Chosen: reject `end_date <= start_date`; minimum inclusive cycle = end==start+1day; boundary tested. Human review requested (accept 1-day `end==start` would require rejecting only `end_date < start_date`, conflicting with literal `end_date <= start_date`)."

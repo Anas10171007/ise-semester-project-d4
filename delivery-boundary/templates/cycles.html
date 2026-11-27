@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Billing Cycle Setup — Slice 03</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header>
+    <h1>Billing Cycle Setup</h1>
+    <p class="slice-status">Slice 03 — explicit cycle dates + meter baseline; fresh baseline per cycle; new-cycle reset. No domain logic in this view.</p>
+    <nav aria-label="Primary"><a href="/">Dashboard</a> · <a href="/settings">Household &amp; Provider</a></nav>
+  </header>
+
+  <main id="main">
+    {% if household.household_label or household.selected_provider_id %}
+    <section aria-labelledby="reuse-heading">
+      <h2 id="reuse-heading">Saved details (pre-populated)</h2>
+      <p>
+        Household label: <strong>{{ household.household_label or "—" }}</strong>;
+        provider: <strong>{{ household.selected_provider.provider_name if household.selected_provider else "none" }}</strong>.
+        <span class="note">Saved common details are reused (FR-07.2); <strong>meter readings + billing dates are never carried over</strong> (FR-07.3); enter fresh values below.</span>
+      </p>
+    </section>
+    {% endif %}
+
+    <section aria-labelledby="create-heading">
+      <h2 id="create-heading">Create billing cycle</h2>
+      <form method="post" action="/cycles" aria-label="Create billing cycle">
+        {% include "cycle_fields.html" %}
+        <button type="submit">Create cycle</button>
+      </form>
+    </section>
+
+    <section aria-labelledby="new-cycle-heading">
+      <h2 id="new-cycle-heading">Start new cycle (reset)</h2>
+      <form method="post" action="/cycles/start-new" aria-label="Start new billing cycle">
+        {% include "cycle_fields.html" %}
+        <button type="submit">Start new cycle</button>
+      </form>
+      <p class="note">
+        Starting a new cycle <strong>archives/closes the prior cycle</strong> (history kept; BR-09, BR-21),
+        starts a <strong>fresh baseline</strong> with <strong>0 carried-over consumption</strong> (FR-06.1),
+        and <strong>resets cycle-specific warning trigger states to armed</strong> while preserving configured
+        threshold values (BR-18, EC-12, EC-39). Meter readings + billing dates are not carried over (FR-07.3).
+      </p>
+    </section>
+
+    {% if active %}
+    <section aria-labelledby="active-heading">
+      <h2 id="active-heading">Active cycle</h2>
+      {% set c = active.cycle %}
+      <p><strong>{{ c.cycle_label or c.cycle_id }}</strong> (<code>{{ c.cycle_id }}</code>) — status {{ c.status }}</p>
+      <p>Dates: {{ c.start_date }} → {{ c.end_date }} <span class="note">(end date = last day, inclusive; OQ-03 working decision per ADR-009)</span></p>
+      <p>Elapsed days: {{ active.timing.elapsed_days }}; remaining days: <strong>{{ active.timing.remaining_days }}</strong>; length: {{ active.timing.cycle_length_days }}; as-of {{ active.timing.as_of_date }}</p>
+      <h3>Meter baselines</h3>
+      <ul>
+        {% for b in active.meter_baselines %}
+        <li>meter <code>{{ b.meter_id }}</code>, opening reading <strong>{{ b.opening_reading }}</strong> (entered; not a projection), baseline date {{ b.baseline_date }}, cycle <code>{{ b.cycle_id }}</code></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    <section aria-labelledby="list-heading">
+      <h2 id="list-heading">Cycles</h2>
+      <table>
+        <caption>Billing cycles (archived history preserved; nothing deleted)</caption>
+        <thead><tr><th scope="col">Cycle</th><th scope="col">Label</th><th scope="col">Start</th><th scope="col">End</th><th scope="col">Status</th><th scope="col">Meter baselines</th></tr></thead>
+        <tbody>
+          {% for item in cycles %}
+          {% set c = item.cycle %}
+          <tr>
+            <td><code>{{ c.cycle_id }}</code></td>
+            <td>{{ c.cycle_label }}</td>
+            <td>{{ c.start_date }}</td>
+            <td>{{ c.end_date }}</td>
+            <td>{{ c.status }}</td>
+            <td>{{ item.meter_baselines | length }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section aria-labelledby="notices-heading">
+      <h2 id="notices-heading">Status &amp; constraints</h2>
+      <ul>
+        <li>Required manual fields: cycle start date, cycle end date, meter id, opening reading, baseline date; missing/invalid rejected (EC-02, EC-36); end date (last day) must be after start date; no invented values.</li>
+        <li>Opening reading is an entered meter value, not a projection; no consumption total is carried forward (CON-03).</li>
+        <li>Meter readings are entered manually each cycle (FR-07.3); actual reading entry + consumption derivation is Slice 04; no real-time monitoring.</li>
+        <li>No reading/forecast/threshold claims in this slice; in-app only; no auth; PRD open questions remain; nothing unverified.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer><p>Slice 03. No domain logic in UI; coordination via application-workflows.</p></footer>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{# Shared manual billing-cycle fields. Required; no invented defaults; no carryover. #}
+<p>
+  <label for="cycle_label">Cycle label <em>(optional)</em></label><br>
+  <input type="text" id="cycle_label" name="cycle_label" placeholder="e.g. January 2026">
+</p>
+<p>
+  <label for="start_date">Cycle start date <em>(required, YYYY-MM-DD)</em></label><br>
+  <input type="text" id="start_date" name="start_date" placeholder="2026-01-01" required>
+</p>
+<p>
+  <label for="end_date">Cycle end date <em>(required, last day inclusive, YYYY-MM-DD; after start)</em></label><br>
+  <input type="text" id="end_date" name="end_date" placeholder="2026-01-31" required>
+</p>
+<p>
+  <label for="meter_id">Meter ID <em>(required)</em></label><br>
+  <input type="text" id="meter_id" name="meter_id" placeholder="e.g. MTR-001" required>
+</p>
+<p>
+  <label for="opening_reading">Opening meter reading <em>(required, numeric; entered manually; not carried over)</em></label><br>
+  <input type="text" id="opening_reading" name="opening_reading" placeholder="e.g. 1000" required>
+</p>
+<p>
+  <label for="baseline_date">Baseline date <em>(required, YYYY-MM-DD)</em></label><br>
+  <input type="text" id="baseline_date" name="baseline_date" placeholder="2026-01-01" required>
+</p>

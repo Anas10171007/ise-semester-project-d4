@@ -105,6 +105,10 @@ def test_only_expected_tables_created(tmp_db_path: Path):
         "household_profile",
         "billing_provider_catalog",
         "billing_provider_profile",
+        # Slice 03:
+        "baseline_cycle",
+        "baseline_meter",
+        "threshold_warning_state",
     }
 
 

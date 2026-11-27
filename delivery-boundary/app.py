@@ -25,7 +25,7 @@ for _path in (str(ROOT), str(WORKFLOWS_DIR)):
 from urllib.parse import parse_qs  # noqa: E402
 
 from fastapi import FastAPI, Request  # noqa: E402
-from fastapi.responses import HTMLResponse, RedirectResponse  # noqa: E402
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 from fastapi.templating import Jinja2Templates  # noqa: E402
 
@@ -53,6 +53,17 @@ def _db_path() -> Path:
 
     override = os.environ.get(DB_PATH_ENV_VAR)
     return Path(override) if override else DEFAULT_DB_PATH
+
+
+@app.exception_handler(ValueError)
+async def value_error_handler(request: Request, exc: ValueError) -> JSONResponse:
+    """Invalid user input (e.g., missing/invalid billing dates, unknown provider) -> 400, not 500.
+
+    Rejects without persisting partial state; message explains what to correct
+    (EC-02, EC-36; invalid readings; no invented values). No domain rule here.
+    """
+
+    return JSONResponse(status_code=400, content={"detail": str(exc)})
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -102,3 +113,62 @@ async def save_household_settings(request: Request) -> RedirectResponse:
         provider_id=normalized_provider,
     )
     return RedirectResponse(url="/settings", status_code=303)
+
+
+# ---------------------------------------------------------------------------
+# Slice 03 — Billing-Cycle & Meter Baseline Configuration and New-Cycle Reset
+# Presentation/view composition ONLY; no domain rules; no direct DB access;
+# coordination delegated to application-workflows/ (ADR-006/007). Reading
+# entry + actual consumption = Slice 04; nothing reading-related carried over.
+# ---------------------------------------------------------------------------
+
+def _first(form: dict, key: str) -> str:
+    return form.get(key, [""])[0].strip()
+
+
+@app.get("/cycles", response_class=HTMLResponse)
+def billing_cycle_page(request: Request) -> HTMLResponse:
+    """Billing Cycle Setup; lists cycles + active; pre-populated saved household/provider."""
+
+    state = workflows.get_household_settings(_db_path())
+    active = workflows.get_active_billing_cycle(_db_path())
+    cycles = workflows.list_billing_cycles(_db_path())
+    return templates.TemplateResponse(
+        request,
+        "cycles.html",
+        {"household": state, "active": active, "cycles": cycles},
+    )
+
+
+@app.post("/cycles")
+async def create_billing_cycle_route(request: Request) -> RedirectResponse:
+    """Create a billing cycle (+ fresh meter baseline). No domain logic here."""
+
+    form = parse_qs((await request.body()).decode("utf-8"), keep_blank_values=True)
+    workflows.create_billing_cycle(
+        _db_path(),
+        cycle_label=_first(form, "cycle_label") or None,
+        start_date=_first(form, "start_date"),
+        end_date=_first(form, "end_date"),
+        meter_id=_first(form, "meter_id"),
+        opening_reading=_first(form, "opening_reading"),
+        baseline_date=_first(form, "baseline_date"),
+    )
+    return RedirectResponse(url="/cycles", status_code=303)
+
+
+@app.post("/cycles/start-new")
+async def start_new_cycle_route(request: Request) -> RedirectResponse:
+    """Start a NEW cycle: archive previous, fresh baseline, reset warnings (BR-09/BR-18). No domain logic here."""
+
+    form = parse_qs((await request.body()).decode("utf-8"), keep_blank_values=True)
+    workflows.start_new_cycle(
+        _db_path(),
+        cycle_label=_first(form, "cycle_label") or None,
+        start_date=_first(form, "start_date"),
+        end_date=_first(form, "end_date"),
+        meter_id=_first(form, "meter_id"),
+        opening_reading=_first(form, "opening_reading"),
+        baseline_date=_first(form, "baseline_date"),
+    )
+    return RedirectResponse(url="/cycles", status_code=303)

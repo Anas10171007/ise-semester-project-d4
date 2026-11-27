@@ -143,7 +143,7 @@ def get_root_dashboard_state(db_path: str | Path) -> dict:
 
     return {
         "title": "Household Electricity Consumption Forecasting Application",
-        "slice": "Slice 02 — household + provider settings implemented; no readings/forecasts/thresholds/scenarios/verified tariffs yet",
+        "slice": "Slice 03 — household/provider + billing-cycle/meter-baseline + new-cycle reset implemented; no readings/forecasts/thresholds/scenarios/verified tariffs yet",
         "architecture": "Modular Monolith (ADR-001); 10 domain modules; in-process published interfaces (ADR-004)",
         "module_count": len(modules_view),
         "modules": modules_view,
@@ -308,3 +308,165 @@ def get_new_cycle_prefill(db_path: str | Path) -> dict:
             "reading + billing dates for the new cycle (FR-07.3)."
         ),
     }
+
+
+# ---------------------------------------------------------------------------
+# Slice 03 — Billing-Cycle & Meter Baseline Configuration and New-Cycle Reset
+# (FR-01.1, FR-06.1, FR-06.3, FR-06.4, BR-09, BR-18, EC-02, EC-12, EC-36)
+#
+# Cross-module COORDINATION ONLY through published interfaces (ADR-006).
+# No domain business rules here. Baseline Management owns cycle + meter-baseline
+# data + validation + elapsed/remaining days; Threshold Management owns
+# cycle-specific warning-state reset (BR-18). Reading Management NOT used
+# (no readings in Slice 03; nothing reading-related carried over; no reverse
+# dependency). Fresh cycle + warning reset are ONE atomic SQLite transaction
+# (all-or-nothing; BR-09; nothing partial persisted). No consumption carried.
+# ---------------------------------------------------------------------------
+
+def _baseline_module():
+    return get_module_interface("baseline_management")
+
+
+def _threshold_module():
+    return get_module_interface("threshold_management")
+
+
+def create_billing_cycle(
+    db_path: str | Path,
+    *,
+    cycle_label: str | None,
+    start_date,
+    end_date,
+    meter_id,
+    opening_reading,
+    baseline_date,
+    cycle_id: str | None = None,
+    archive_previous: bool = False,
+) -> dict:
+    """Create a billing cycle + fresh meter baseline; reset cycle warnings (BR-09/BR-18); one transaction.
+
+    For starting a NEW cycle while preserving prior history, use
+    `start_new_cycle`. Set `archive_previous=True` to archive currently active
+    cycles first. Validation is owned by Baseline Management; invalid input
+    raises ValueError and NOTHING is persisted (atomic rollback).
+    """
+
+    db_path = Path(db_path)
+    initialize_application(db_path)
+    baseline = _baseline_module()
+    threshold = _threshold_module()
+    connection = _connect(db_path)
+    try:
+        with connection:
+            archived = []
+            if archive_previous:
+                for active in baseline.list_active_cycles(connection):
+                    baseline.archive_cycle(connection, active["cycle_id"])
+                    archived.append(active["cycle_id"])
+            cycle = baseline.create_cycle(
+                connection,
+                cycle_label=cycle_label,
+                start_date=start_date,
+                end_date=end_date,
+                meter_id=meter_id,
+                opening_reading=opening_reading,
+                baseline_date=baseline_date,
+                cycle_id=cycle_id,
+            )
+            new_cycle_id = cycle["cycle_id"]
+            threshold.reset_cycle_warnings(connection, new_cycle_id)  # BR-18
+            warning = threshold.are_all_armed(connection, new_cycle_id)
+            meter_baselines = baseline.list_meter_baselines(connection, new_cycle_id)
+    finally:
+        connection.close()
+
+    return {
+        "cycle": cycle,
+        "cycle_id": new_cycle_id,
+        "archived_previous_cycle_ids": archived,
+        "fresh_baseline": True,
+        "carried_over_consumption": 0,  # BR-09/FR-06.1: nothing carried forward
+        "meter_baselines": meter_baselines,
+        "warning_states_reset_to_armed": bool(warning),
+        "previous_cycle_total_carried_forward": False,
+    }
+
+
+def start_new_cycle(
+    db_path: str | Path,
+    *,
+    cycle_label: str | None,
+    start_date,
+    end_date,
+    meter_id,
+    opening_reading,
+    baseline_date,
+    cycle_id: str | None = None,
+) -> dict:
+    """BR-09 + BR-18 + FR-06.1 + EC-12 + EC-39: archive previous active cycle(s),
+
+    create a fresh baseline for the new cycle WITHOUT carrying forward previous
+    consumption, and reset cycle-specific warning states to `armed` while
+    preserving configured threshold values — all in ONE atomic transaction.
+    Previous cycle history remains intact (BR-21).
+    """
+
+    result = create_billing_cycle(
+        db_path,
+        cycle_label=cycle_label,
+        start_date=start_date,
+        end_date=end_date,
+        meter_id=meter_id,
+        opening_reading=opening_reading,
+        baseline_date=baseline_date,
+        cycle_id=cycle_id,
+        archive_previous=True,
+    )
+    result["new_cycle_reset"] = True
+    return result
+
+
+def get_active_billing_cycle(db_path: str | Path) -> dict | None:
+    db_path = Path(db_path)
+    initialize_application(db_path)
+    baseline = _baseline_module()
+    connection = _connect(db_path)
+    try:
+        cycle = baseline.get_active_cycle(connection)
+        if cycle is None:
+            return None
+        return {
+            "cycle": cycle,
+            "meter_baselines": baseline.list_meter_baselines(connection, cycle["cycle_id"]),
+            "timing": baseline.compute_cycle_timing(connection, cycle["cycle_id"]),
+        }
+    finally:
+        connection.close()
+
+
+def list_billing_cycles(db_path: str | Path) -> list[dict]:
+    db_path = Path(db_path)
+    initialize_application(db_path)
+    baseline = _baseline_module()
+    connection = _connect(db_path)
+    try:
+        out = []
+        for cycle in baseline.list_cycles(connection):
+            out.append({
+                "cycle": cycle,
+                "meter_baselines": baseline.list_meter_baselines(connection, cycle["cycle_id"]),
+            })
+        return out
+    finally:
+        connection.close()
+
+
+def get_cycle_timing(db_path: str | Path, cycle_id: str, as_of_date=None) -> dict:
+    db_path = Path(db_path)
+    initialize_application(db_path)
+    baseline = _baseline_module()
+    connection = _connect(db_path)
+    try:
+        return baseline.compute_cycle_timing(connection, cycle_id, as_of_date=as_of_date)
+    finally:
+        connection.close()
