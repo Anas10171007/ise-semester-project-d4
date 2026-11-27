@@ -22,8 +22,10 @@ for _path in (str(ROOT), str(WORKFLOWS_DIR)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
+from urllib.parse import parse_qs  # noqa: E402
+
 from fastapi import FastAPI, Request  # noqa: E402
-from fastapi.responses import HTMLResponse  # noqa: E402
+from fastapi.responses import HTMLResponse, RedirectResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 from fastapi.templating import Jinja2Templates  # noqa: E402
 
@@ -63,3 +65,40 @@ def dashboard(request: Request) -> HTMLResponse:
 
     state = workflows.get_root_dashboard_state(_db_path())
     return templates.TemplateResponse(request, "dashboard.html", {"state": state})
+
+
+# ---------------------------------------------------------------------------
+# Slice 02 — Household & Provider Settings (FR-07, EC-44, EC-45)
+# Presentation/view composition ONLY; no domain rules; no direct DB access;
+# cross-module coordination delegated to application-workflows/ (ADR-006/007).
+# ---------------------------------------------------------------------------
+
+@app.get("/settings", response_class=HTMLResponse)
+def household_settings_page(request: Request) -> HTMLResponse:
+    """Render Household & Provider Settings; saved values pre-populate the form."""
+
+    state = workflows.get_household_settings(_db_path())
+    return templates.TemplateResponse(request, "settings.html", {"state": state})
+
+
+@app.post("/settings")
+async def save_household_settings(request: Request) -> RedirectResponse:
+    """Persist household label + optional provider selection, then reload (PRG).
+
+    Parses ``application/x-www-form-urlencoded`` body with the stdlib (no extra
+    form-parsing dependency). Blank household label allowed; blank provider
+    clears selection; unknown provider rejected by the module (no partial
+    save). No domain logic here.
+    """
+
+    raw_body = (await request.body()).decode("utf-8")
+    form = parse_qs(raw_body, keep_blank_values=True)
+    household_label = form.get("household_label", [""])[0]
+    provider_raw = form.get("provider_id", [""])[0]
+    normalized_provider = provider_raw.strip() or None
+    workflows.save_household_settings(
+        _db_path(),
+        household_label=household_label,
+        provider_id=normalized_provider,
+    )
+    return RedirectResponse(url="/settings", status_code=303)

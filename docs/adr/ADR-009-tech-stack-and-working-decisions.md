@@ -1,9 +1,9 @@
-# ADR-009: Tech Stack Lock & Provisional Working Decisions (Slice 01)
+# ADR-009: Tech Stack Lock & Working Decisions
 
-- **Status:** **Proposed + adopted for Slice 01 scaffolding** per explicit instruction in `IMPLEMENTATION_CHECKLIST.md` Slice 01. **Pending human/team ratification.** Nothing here is claimed as human/team-approved or tested; no test results are implied.
-- **Decision authority:** Slice 01 instruction (human supervisor); requires team ratification.
-- **Supersedes / amends:** Does **not** change ADR-001–ADR-008. It adds the deferred technology selection that `architecture.md` §9 explicitly left open ("Do not choose a programming language, framework, database product, ORM... without a documented decision") and `AGENTS.md` says requires documenting need + alternatives + trade-offs + **explicit human/team approval**. **Approval is requested here; Slice 01 adopts it only to satisfy its own scaffolding quality gate.**
-- **Scope:** Slice 01 only. No domain feature is implemented.
+- **Status:** **Accepted.** Ratified by human team review after Slice 01 (human review decision 2026-11-27). Originally created as a Slice 01 proposal; now approved **for implementation**. Technical stack choices in §2 are approved; **no** production hosting/scaling, ORM, provider-tariff facts, or acceptance-test result is implied.
+- **Decision authority:** Human/team ratification recorded 2026-11-27 (Slice 01 review); originally proposed under `IMPLEMENTATION_CHECKLIST.md` Slice 01 instruction.
+- **Supersedes / amends:** Does **not** change ADR-001–ADR-008. Adds the previously deferred technology selection (`architecture.md` §9; `AGENTS.md` requires documenting need + alternatives + trade-offs + **explicit human/team approval** — **approval is now granted** for §2; **no** other technology is added).
+- **Scope:** Tech-stack lock + working-decision ledger for implementation; honesty constraints in §4 unchanged.
 
 ## 1. Context
 
@@ -38,11 +38,11 @@ Slice 01 requires a **zero-friction local stack** that runs offline, needs no ex
 
 **Trade-offs summary:** SQLite = simple + transactional but single-writer, not for horizontal scaling (deferred); server-rendered Jinja2 = simple but less interactive UI (fine for scaffold); raw `sqlite3` = explicit but more manual SQL; FastAPI adds pydantic/starlette/uvicorn deps (pinned); **Python 3.11+** minimum chosen for safety while **tested on 3.14** — no 3.12+-only syntax used. No approval is implied for production deployment, hosting, or scale.
 
-## 4. Provisional working-decision ledger for PRD open questions OQ-01–OQ-24
+## 4. Working-decision ledger for PRD open questions OQ-01–OQ-24 (ratified for implementation; honesty constraints preserved)
 
 **Read carefully — honesty requirement.** `Final_Validated_PRD.md` states **all OQ-01–OQ-24 remain Open** and **not human/team-final-validated**; Appendix C is **"proposal status"**, and **"Do not turn proposals in PRD Appendix C into requirements."** `AGENTS.md` says obtain explicit human approval before resolving any product OQ and never silently resolve open questions. `IMPLEMENTATION_CHECKLIST.md` Slice 01 instructs recording concrete working decisions here.
 
-Resolution of conflict: **the entries below are provisional *working decisions for planning*, derived from PRD Appendix C proposals (and, where noted, later checklist slices), NOT normative requirements, NOT evidence, NOT human/team-approved, and NOT used to implement any behavior in Slice 01.** The PRD OQ rows remain **Open**; nothing is marked resolved in the PRD. Human/team validation is required before any affected slice implements behavior. **External facts cannot be resolved here.** Appendix C §C.5 acceptance-gate ordering is recorded and not waived.
+**Ratification status (2026-11-27).** `ADR-009`, including this working-decision ledger **as recorded**, is **accepted for implementation** by explicit human/team approval after Slice 01. This ratification adopts the *working decisions* below; it does **not** rewrite `Final_Validated_PRD.md`, does **not** mark PRD OQ rows resolved in the PRD document, does **not** create normative PRD requirements beyond what each slice plus ratified decision states, does **not** supply external evidence, and does **not** claim any acceptance test passed. The source PRD **remains not human/team-final-validated** in its own text. Entries explicitly marked **"Keep open — external evidence required"** (OQ-01/OQ-02/OQ-08/OQ-13) **remain open** pending official sources; Appendix C §C.5 acceptance-gate ordering is recorded and **not** waived; no open question is silently resolved; **external facts cannot be resolved here**; anything not covered here asks the human team.
 
 ### C.1 Core forecast behavior
 
@@ -98,11 +98,18 @@ Validate OQ-03/OQ-14/OQ-17/OQ-18 before implementing/verifying core numeric fore
 
 ## 6. Consequences
 
-- Python/FastAPI/SQLite/Jinja2/pytest are the **proposed** local stack pending team ratification; **no** hosting/CI/CD/ORM/external service is added; **no** domain schema is fixed; raw `sqlite3`; one shared DB; module-prefixed tables; boundaries enforced by convention + Slice 15 architecture-conformance tests.
-- Provisional working decisions are documented for planning only; **PRD OQs stay Open**; no normative requirement is created; no test/production-accuracy claim is made.
+- Python/FastAPI/SQLite/Jinja2/pytest are the **accepted** local stack (ratified 2026-11-27; §8); **no** hosting/CI/CD/ORM/external service is added; **no** domain schema is fixed; raw `sqlite3`; one shared DB; module-prefixed tables; boundaries enforced by convention + Slice 15 architecture-conformance tests.
+- Working decisions are recorded; source PRD unchanged; **PRD OQs remain Open in the PRD**; ratified for implementation per §8; no test/production-accuracy claim is made.
 
 ## 7. Human/team questions raised (not silently resolved)
-1. Ratify tech-stack lock (Python 3.11+, FastAPI, SQLite, raw sqlite3/no ORM, Jinja2+vanilla JS, pytest, uvicorn) — `AGENTS.md` requires explicit approval.
+1. **DONE 2026-11-27:** tech-stack lock ratified (Python 3.11+, FastAPI, SQLite, raw sqlite3/no ORM, Jinja2+vanilla JS, pytest, uvicorn); `AGENTS.md` explicit approval granted; see §8.
 2. Accept or reject each Appendix C proposal (Appendix C §C.5 order); specifically OQ-17 fallback when no defensible rate exists, OQ-04 confidence rule, OQ-16 outdated interval, OQ-19/OQ-20 threshold behavior, OQ-22 field schema, OQ-10 retention.
 3. Supply external evidence for OQ-01/OQ-02/OQ-08/OQ-13 before any tariff/protected-status/provider-coverage claim.
 4. Confirm any checklist working defaults referenced (e.g. Slice 05 attachment limits, Slice 08 7-day cadence, Slice 09 thresholds) are acceptable — these are checklist items, not PRD-approved rules.
+
+## 8. Human ratification record
+
+- **Date:** 2026-11-27
+- **Decision:** Slice 01 human review = ACCEPTED; team formally ratifies **ADR-009**, namely the locked stack in §2 (Python 3.11+ / FastAPI / SQLite / Jinja2 / pytest / uvicorn / no ORM / raw sqlite3; no new technology) and the Appendix C working-decision ledger for **OQ-01–OQ-24** in §4 **as recorded**, **for implementation**.
+- **Recorded in evidence:** see `docs/evidence/workflow-evidence-log.md` (Slice 01 ratification entry).
+- **Not implied:** no rewrite of `Final_Validated_PRD.md`; PRD source remains not human/team-final-validated; PRD OQ register not edited; external-evidence items (OQ-01/OQ-02/OQ-08/OQ-13) remain open; Appendix C §C.5 not waived; no acceptance test claimed; no production hosting/scaling.

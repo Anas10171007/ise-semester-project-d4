@@ -27,3 +27,33 @@ Append-only log. One entry per completed slice. Records slice ID, requirements, 
   1. Checklist Slice 01 says "resolve OQ-01–OQ-24 using Appendix C" + "lock stack in ADR-009"; **AGENTS.md/PRD say OQs remain Open, Appendix C is proposal-only, obtain explicit human/team approval for introducing technology + resolving OQs; never silently resolve.** Resolution: recorded provisional working decisions (not normative, not validated, PRD unchanged) + **pending ratification**; Slice 01 implements no OQ-dependent behavior. See ADR-009 §4/§7.
   2. `AGENTS.md` says no technology approved; checklist Slice 01 mandates Python 3.11+/FastAPI/SQLite/Jinja2/pytest in ADR-009. Resolution: recorded as **proposed + adopted only to satisfy Slice 01 scaffolding gate; human/team approval requested.**
 - **Conclusion:** Slice 01 scaffold complete; ready for human review. **Stop. Do not start Slice 02 without approval.**
+
+---
+
+## Slice 01 — Human review: ACCEPTED + ADR-009 ratified
+
+- **Date:** 2026-11-27
+- **Decision (human):** Slice 01 ACCEPTED. Team formally ratifies **ADR-009** — the locked stack (Python 3.11+ / FastAPI / SQLite / Jinja2 / pytest / uvicorn / no ORM / raw sqlite3; no new technology) and the Appendix C working-decision ledger for **OQ-01–OQ-24 as recorded** — for implementation. Supersedes the earlier "pending ratification" / "proposed" status recorded in Slice 01.
+- **ADR-009 status updated to Accepted** (see ADR-009 §8).
+- **Honesty preserved:** `Final_Validated_PRD.md` not rewritten; PRD source remains not human/team-final-validated; PRD OQ register not edited; OQ-01/OQ-02/OQ-08/OQ-13 remain open pending external evidence; Appendix C §C.5 not waived; no acceptance test claimed; no production hosting.
+- **Next:** Slice 02 (human-authorized).
+
+---
+
+## Slice 02 — Household Profile Setup, Reuse Across Cycles & Provider Management (`FR-07`, `EC-44`, `EC-45`)
+
+- **Slice ID:** 02
+- **Mode:** AFK (single slice; human review required before Slice 03; no interactive clarification; nothing silently resolved).
+- **Requirements / ADRs:** FR-07.1, FR-07.2, FR-07.3, EC-44, EC-45; FR-07.4 untouched; BR-11/CON-08 no unverified tariffs; CON-10 no universal coverage; FR-08.3 forecasting independent; no auth (D-13); no scheduler; no OCR; in-app-only. ADR-001, ADR-002, ADR-003, ADR-004, ADR-005, ADR-006, ADR-007, **ADR-009 (accepted/ratified)**. **D-16 monthly target NOT added (Slice 12); no readings/baselines/forecasts/thresholds/scenarios/verified-tariffs added; PRD not rewritten; PRD OQs remain open; ADR-009 working decisions used only as ratified; no invented rules/facts/acceptance outcomes; no new technology (stdlib urlencoded parsing; no python-multipart).**
+- **Plan snapshot:** `docs/plans/plan-v02.md` (v02).
+- **Architecture:** vertical slice UI→workflows→published-interface→internal→SQLite→tests; Household owns `household_profile`; Billing owns `billing_provider_catalog`+`billing_provider_profile`; provider in Billing not Household; no cross-module internal/DB; no domain rules in workflows/UI; one transaction for combined save; atomic rollback; FR-07.3 readings + billing dates never carried over; EC-45 clears `tariff_*`; no verified tariff created; no monthly-target field; no new module.
+- **Tests run (actual):**
+  - `python -m pytest -v` -> **PASS, 44 passed, 1 warning in ~2.1s** (Python 3.14.0, pytest 9.2.0). 8 conformance + 13 slice-01 + 23 slice-02. Warning = third-party StarletteDeprecationWarning (httpx2).
+    - Functional/EC-44: create+edit+persist household label + provider; reload persist; update helpers; pre-populate new cycle; UI GET `/settings` + POST + reload; provider list (10 Pakistani + Other/Unlisted); optional provider; blank label.
+    - FR-07.3: prefill returns no reading/billing keys; readings_carried_over=false; billing_dates_carried_over=false; household schema has no reading/billing columns.
+    - EC-45 negative: provider A->B clears `tariff_verification_status`->unverified + nulls `tariff_source_reference`/`tariff_verified_at`/`tariff_scope_note`; ->Other-Unlisted clears; clearing selection clears; same-provider re-save keeps; unknown provider rejected unchanged; combined-save unknown provider rolls back label; no verified tariff created in Slice 02.
+    - EP/BVA: blank/None label; provider None/listed/other/unknown; verified->unverified; no partial save; `profile_id=1`; `profile` no `household_label`; no `household` provider cols; no `target`.
+    - Architecture conformance still green; `test_only_expected_tables_created` updated for Slice 02 tables.
+  - Real uvicorn boot + httpx + sqlite3 (clean DB): `SERVER_READY=True`, `GET_SETTINGS_200=True`, `POST_SETTINGS_303=True`, `LABEL_PERSISTED=True`, `PROVIDER_PERSISTED=True`, `UNVERIFIED_SHOWN=True`, `FR073_NOTE=True`, `PROVIDER_CHANGED=True`, `ROOT_200=True`, `TABLES=[app_module_registry,app_schema_migrations,billing_provider_catalog,billing_provider_profile,household_profile]`, `CATALOG_ROWS=11`, `HOUSEHOLD_LABEL=Home`, `SELECTED_PROVIDER=('mepco','unverified')`; clean uvicorn startup. PASS.
+- **Not run / not claimed:** no reading/forecast/threshold/scenario/tariff verification logic; no NFR; no acceptance-test execution; no human usability test.
+- **Conflicts raised / resolved:** none new. Honored ADR-009 + ratified working decisions without treating PRD OQs as resolved in PRD; provider list = selection-only (not verified coverage); EC-45 clearing + no verified tariff in Slice 02 (Slice 11 owns verified dataset); single household; no FR-17 target in Slice 02.

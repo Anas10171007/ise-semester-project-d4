@@ -71,7 +71,7 @@ Next Checkmark to Execute After Approval:
 
 ### Phase 2: Household Setup, Baselines, Manual Readings & Meter Replacement
 
-- [ ] **Slice 02: Household Profile Setup, Reuse Across Cycles & Provider Management (`FR-07`, `EC-44`, `EC-45`)**
+- [x] **Slice 02: Household Profile Setup, Reuse Across Cycles & Provider Management (`FR-07`, `EC-44`, `EC-45`)**
   - **Scope & Deliverables:**
     - Implement `Household Management` (`internal/` repository + `published-interface/`) and `Billing Information` provider profile storage so users can create, edit, and persist common household details (household label, optional provider selection from Pakistani residential providers such as IESCO, LESCO, K-Electric, MEPCO, FESCO, PESCO, HESCO, SEPCO, QESCO, TESCO, or "Other/Unlisted") and pre-populate them when starting a new cycle (`FR-07.1`, `FR-07.2`).
     - Ensure meter readings and billing dates are never carried over from previous cycles (`FR-07.3`).

@@ -128,10 +128,14 @@ def test_application_workflows_uses_published_interfaces_only():
         text = path.read_text(encoding="utf-8")
         assert ".internal" not in text, f"{path}: application-workflows must not import module internals"
         # must not query module-owned tables directly; infra app_* tables only.
-        # scan SQL inside string literals only (not `from __future__` imports etc.)
+        # scan SQL inside string literals only (not `from __future__` imports etc.);
+        # only consider strings that actually look like SQL statements
         tree = ast.parse(text)
+        sql_keyword = re.compile(r"\b(SELECT|INSERT|UPDATE|DELETE|CREATE|REPLACE)\b", re.IGNORECASE)
         for node in ast.walk(tree):
             if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                if not sql_keyword.search(node.value):
+                    continue
                 for match in re.finditer(r"\b(FROM|INTO|UPDATE)\s+([a-zA-Z_][a-zA-Z0-9_]*)", node.value, re.IGNORECASE):
                     table = match.group(2)
                     assert table.startswith("app_") or table == "sqlite_master", (

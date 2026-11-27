@@ -94,10 +94,18 @@ def test_initialize_application_creates_missing_parent_dirs(tmp_path: Path):
     assert db_path.exists()
 
 
-def test_no_domain_tables_created_in_slice01(tmp_db_path: Path):
+def test_only_expected_tables_created(tmp_db_path: Path):
     info = workflows.initialize_application(tmp_db_path)
-    # Only infrastructure tables; no invented domain schema. SQLite internals excluded.
-    assert set(info["tables"]) == {"app_schema_migrations", "app_module_registry"}
+    # Slice 01 infrastructure + Slice 02 owned tables; no invented domain schema.
+    # SQLite internals excluded. (Slice 01 originally asserted infra-only; updated
+    # for Slice 02 which adds Household + Billing owned tables.)
+    assert set(info["tables"]) == {
+        "app_schema_migrations",
+        "app_module_registry",
+        "household_profile",
+        "billing_provider_catalog",
+        "billing_provider_profile",
+    }
 
 
 def test_unknown_module_rejected():
