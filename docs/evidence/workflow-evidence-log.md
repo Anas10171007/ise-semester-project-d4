@@ -240,4 +240,36 @@ Append-only log. One entry per completed slice. Records slice ID, requirements, 
   - Real uvicorn boot + httpx + sqlite3 (clean DB; reading backdated 8 days; cycle spanning today): `SERVER_READY=True`, `PAGE_200=True`, `POTENTIALLY_OUTDATED=True`, `LOW=True`, `LATEST_DATE_SHOWN=True`, `NO_REALTIME=True`, `NO_SCHEDULER=True`, `CURRENT_KEPT=1`; clean uvicorn. PASS.
 - **Not run / not claimed:** no thresholds; no scenario; no NFR; no acceptance-test execution; no human usability test; G-09 not claimed closed beyond slice; PRD OQs open.
 - **Conflict / honesty flagged (not silently resolved):** PRD OQ-16 no time limit + open; default 7-day working per checklist + ratified ADR-009; not official PRD rule; no invented; no scheduler; PRD not rewritten. Freshness read-only; `/forecast` recalc separate (slice-7); pending not counted; no real-time wording; no invented.
-- **Next:** Slice 09 (human-authorized)."
+- **Next:** Slice 09 (human-authorized).
+
+---
+
+## Slice 08 — Human review: ACCEPTED
+
+- **Date:** 2026-11-28
+- **Decision (human):** Slice 08 ACCEPTED. On-demand potentially-outdated forecast status, no scheduler, keep last valid forecast visible, `Potentially Outdated`, latest reading date, Low confidence, no invented actual for missed days, no real-time wording, UI, tests, living artifacts (plan-v08.md + this log) confirmed. No open question resolved; no test claimed beyond retained outputs.
+- **Next:** Slice 09 (human-authorized).
+
+---
+
+## Slice 09 — Mandatory 200-Unit Threshold & Custom Warning Lifecycle (`FR-03`, `BR-01`–`BR-05`, `BR-13`–`BR-15`, `BR-18`, `BR-20`, `EC-05`, `EC-08`–`EC-10`, `EC-13`–`EC-18`, `EC-43`)
+
+- **Slice ID:** 09
+- **Mode:** AFK (single slice; human review required before Slice 10; no interactive clarification; nothing silently resolved).
+- **Requirements / ADRs:** FR-03.1/3.2/3.3/3.4/3.5; BR-01, BR-02, BR-03, BR-04, BR-05, BR-13, BR-14, BR-15, BR-18, BR-20; BR-16 no-scenario; EC-05/08/09/10/13/14/15/16/17/18/43; AC-X1/AC-X2/AC-03; OQ-06/OQ-18/OQ-19/OQ-20 working per ratified ADR-009 (PRD OQ-06/18/19/20 remain open; nothing invented). ADR-001/002/003/004/006/007/008/**ADR-009 accepted**. **In-app only; no scheduler; no external notifications; no unverified billing/protected-status; no scenario contamination; no monthly target (Slice 12); no NFR claimed; PRD not rewritten.**
+- **Plan snapshot:** `docs/plans/plan-v09.md` (v09).
+- **Architecture:** `threshold_config`+`threshold_warning_state` owned by Threshold; app-workflows coordinate FR-03.1 + BR-04; no rules in workflows/UI; no reverse; no scenario; no cross-module internal; no DB in delivery; in-app.
+- **Tests run (actual):**
+  - `python -m pytest -v` -> **PASS, 257 passed, 1 warning in ~39s** (Python 3.14.0, pytest 9.2.0). 8 conformance + 13 slice-01 + 23 slice-02 + 43 slice-03 + 38 slice-04 + 31 slice-05 + 19 slice-06 + 25 slice-07 + 18 slice-08 + 39 slice-09. Warning = third-party StarletteDeprecationWarning (httpx2).
+  - `python -m pytest tests/slice_09 -v` -> **39 passed**.
+    - Seeds 150/170/190 protected + mandatory 200; `mandatory_200` non-removable/non-disableable; protected can't remove/edit/disable.
+    - BR-02/EC-05 `175->[150,170]` one consolidated; first armed; **unrounded `>=`; `149.99/149.999` no; `199.9` vs `200`; equality; Low doesn't suppress; projection.**
+    - no repeat/refresh; **silent rearm `170` on 160; no notification; re-trigger; invalid/`unavailable` NOT re-arm; state.**
+    - BR-04 newly-added met warn once; unrelated not reset; editing one no reset. 
+    - mandatory 200 even Low; independent 190; **persistent not permanently dismissed;** no unverified claim. 
+    - BR-15 dismiss no rearm not reshown; only BR-03 rearm. custom CRUD + reject invalid/duplicate. 
+    - BR-18 reset armed+undismissed preserve configured. recalc+evaluate; `unavailable` no rearm; no scenario; in-app only; UI. Conformance PASS.
+  - Real uvicorn boot + httpx + sqlite3 (clean DB): `SERVER_READY=True`, `GET_THRESHOLDS_200=True`, `DEFAULTS=True`, `MANDATORY_200=True`, `PROTECTED=True`, `INAPP_ONLY=True`, `ONE_WARNING=True`, `CONFIG_VALS=[150,170,190,200]`, `MANDATORY_ROW=('mandatory',1,1)`, `STATES=[...triggered]`, `ROOT_200=True`; clean uvicorn. PASS.
+- **Not run / not claimed:** no scenario (Slice 10); no NFR; no acceptance-test execution; no human usability test; nothing invented; no unverified billing; PRD OQs open.
+- **Conflict / honesty flagged (not silently resolved):** PRD OQ-19 (default removal + edited-state) open vs checklist + ratified ADR-009 protected + re-eval; OQ-06/OQ-18/OQ-20 open vs ratified working; not claimed resolved in PRD; PRD not rewritten; no unverified billing.
+- **Next:** Slice 10 (human-authorized)."

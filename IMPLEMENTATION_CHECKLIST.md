@@ -139,7 +139,7 @@ Next Checkmark to Execute After Approval:
     - *Functional:* Backdate latest reading by 8 days -> forecast remains visible with `Potentially Outdated` badge, `Low` confidence, and latest reading date shown (`EC-07`); submit fresh reading today -> `Potentially Outdated` flag clears.
     - *Negative:* Verify no background thread/scheduler exists and actual consumption is never invented for missed days (`AC-05.5`).
 
-- [ ] **Slice 09: Mandatory 200-Unit Threshold & Custom Warning Lifecycle (`FR-03`, `BR-01`–`BR-05`, `BR-13`–`BR-15`, `BR-18`, `BR-20`, `EC-05`, `EC-08`–`EC-10`, `EC-13`–`EC-18`, `EC-43`)**
+- [x] **Slice 09: Mandatory 200-Unit Threshold & Custom Warning Lifecycle (`FR-03`, `BR-01`–`BR-05`, `BR-13`–`BR-15`, `BR-18`, `BR-20`, `EC-05`, `EC-08`–`EC-10`, `EC-13`–`EC-18`, `EC-43`)**
   - **Scope & Deliverables:**
     - Implement `Threshold Management` (`published-interface/` + `internal/`) with pre-seeded default thresholds (`150`, `170`, `190` units — protected from deletion in Release 1 per `OQ-19`) plus the non-removable, non-disableable **Mandatory 200-Unit Threshold** (`BR-05`), and full CRUD for custom thresholds (validating positive numeric values and rejecting duplicates/invalid inputs per `BR-13`, `OQ-06`).
     - Implement the `armed` / `triggered` state machine (`BR-02`, `BR-03`, `BR-04`, `BR-15`):

@@ -266,7 +266,9 @@ async def confirm_replacement_route(reading_id: str, request: Request) -> Redire
 def forecast_page(request: Request) -> HTMLResponse:
     """Display current forecast (recalculated on demand) + history + change explanation + Low confidence + not-actual."""
 
-    result = workflows.recalculate_forecast(_db_path())  # recalculate on request; no scheduler
+    _combined = workflows.recalculate_forecast_and_evaluate_thresholds(_db_path())  # Slice 7 recalc + ADR-008 + Slice 9 evaluate (FR-03.1); no scheduler
+    result = _combined["forecast"]  # recalculate on request; no scheduler
+    threshold_evaluation = _combined["threshold_evaluation"]
     cycle_id = result.get("cycle_id")
     active = workflows.get_active_billing_cycle(_db_path())
     if cycle_id is None and active:
@@ -276,8 +278,41 @@ def forecast_page(request: Request) -> HTMLResponse:
     freshness = workflows.get_forecast_with_freshness(_db_path(), cycle_id=cycle_id)  # Slice 08 on-demand; no scheduler
     return templates.TemplateResponse(
         request, "forecast.html",
-        {"result": result, "current": current, "history": history, "active": active, "freshness": freshness},
+        {"result": result, "current": current, "history": history, "active": active, "freshness": freshness, "threshold_evaluation": threshold_evaluation},
     )
+
+
+# ---------------------------------------------------------------------------
+# Slice 09 — Thresholds & In-App Warnings (FR-03; BR-01–BR-05/13–15/18/20)
+# Presentation ONLY; no domain rules; no DB; no evaluation here; in-app only;
+# Threshold Management owns config + state; app-workflows coordinates; no scenario.
+# ---------------------------------------------------------------------------
+
+@app.get("/thresholds", response_class=HTMLResponse)
+def thresholds_page(request: Request) -> HTMLResponse:
+    """Threshold settings + current in-app warnings; consolidated; persistent mandatory 200; no external."""
+
+    db = _db_path()
+    active = workflows.get_active_billing_cycle(db)
+    cycle_id = active["cycle"]["cycle_id"] if active else None
+    thresholds = workflows.list_thresholds(db)
+    evaluation = None
+    if cycle_id is not None:
+        evaluation = workflows.evaluate_thresholds(db, cycle_id=cycle_id)
+    return templates.TemplateResponse(
+        request, "thresholds.html",
+        {"thresholds": thresholds, "cycle_id": cycle_id, "evaluation": evaluation},
+    )
+
+
+@app.post("/thresholds")
+async def add_threshold_route(request: Request) -> RedirectResponse:
+    """Add custom threshold; rejects invalid/duplicate upstream; re-evaluate; no domain logic."""
+
+    raw = await request.body()
+    form = parse_qs(raw.decode("utf-8"), keep_blank_values=True)
+    workflows.add_custom_threshold(_db_path(), _first(form, "value"))
+    return RedirectResponse(url="/thresholds", status_code=303)
 
 
 @app.post("/meter-replacement")

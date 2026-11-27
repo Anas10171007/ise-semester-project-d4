@@ -143,7 +143,7 @@ def get_root_dashboard_state(db_path: str | Path) -> dict:
 
     return {
         "title": "Household Electricity Consumption Forecasting Application",
-        "slice": "Slice 08 — + on-demand outdated-forecast freshness (no scheduler); no thresholds/scenarios/verified tariffs yet",
+        "slice": "Slice 09 — + mandatory 200 + custom warning lifecycle (in-app); no scenarios/verified tariffs yet",
         "architecture": "Modular Monolith (ADR-001); 10 domain modules; in-process published interfaces (ADR-004)",
         "module_count": len(modules_view),
         "modules": modules_view,
@@ -803,6 +803,146 @@ def get_forecast_history(db_path: str | Path, *, cycle_id: str | None = None, me
         return history.list_history(connection, cycle_id=cycle_id, meter_id=meter_id)
     finally:
         connection.close()
+
+
+_UNSET = object()
+
+
+# ---------------------------------------------------------------------------
+# Slice 09 — Mandatory 200-Unit Threshold & Custom Warning Lifecycle
+# (FR-03; BR-01–BR-05, BR-13–BR-15, BR-18, BR-20; EC-05/08–10/13–18/43;
+#  OQ-06/18/19/20 working per ADR-009; in-app only; no scenario mixing)
+#
+# Cross-module COORDINATION ONLY through published interfaces (ADR-006).
+# Threshold Management owns threshold config + warning state + evaluation;
+# Forecasting Engine owns current forecast; no rules here; no reverse; no DB.
+# FR-03.1/BR-04: evaluate after valid forecast recalculation + threshold change.
+# ---------------------------------------------------------------------------
+
+def evaluate_thresholds(
+    db_path: str | Path,
+    *,
+    cycle_id: str | None = None,
+    meter_id: str | None = None,
+    forecast_value=_UNSET,
+    forecast_valid: bool = True,
+    forecast_confidence: str | None = None,
+) -> dict:
+    """Evaluate current/explicit forecast against thresholds (app-workflows; no rules here).
+
+    `forecast_value` omitted -> use Forecasting current; no current -> forecast_valid=False (no re-arm).
+    """
+
+    db_path = Path(db_path)
+    initialize_application(db_path)
+    threshold = _threshold_module()
+    forecasting = _forecasting_module()
+    connection = _connect(db_path)
+    try:
+        cid = cycle_id
+        if cid is None:
+            cyc = _baseline_module().get_active_cycle(connection)
+            cid = cyc["cycle_id"] if cyc else None
+        if cid is None:
+            raise ValueError("No active cycle for threshold evaluation.")
+        fv = forecast_value
+        valid = forecast_valid
+        if fv is _UNSET:
+            current = forecasting.get_current_forecast(connection, cycle_id=cid, meter_id=meter_id)
+            if current is None:
+                fv = None; valid = False
+            else:
+                fv = current["end_of_cycle_forecast"]
+                forecast_confidence = current.get("confidence")
+        with connection:
+            result = threshold.evaluate_thresholds(
+                connection, cycle_id=cid, forecast_value=fv, forecast_valid=valid,
+                forecast_confidence=forecast_confidence,
+            )
+    finally:
+        connection.close()
+    return result
+
+
+def recalculate_forecast_and_evaluate_thresholds(
+    db_path: str | Path, *, cycle_id: str | None = None, meter_id: str | None = None, as_of_date=None,
+) -> dict:
+    """Slice-7 recalc + ADR-008 atomic handoff, THEN Slice-9 evaluate (valid recalc only; `unavailable` no re-arm)."""
+
+    forecast_result = recalculate_forecast(db_path, cycle_id=cycle_id, meter_id=meter_id, as_of_date=as_of_date)
+    if forecast_result.get("status") == "available":
+        evaluation = evaluate_thresholds(
+            db_path, cycle_id=forecast_result["cycle_id"], meter_id=forecast_result.get("meter_id"),
+            forecast_value=forecast_result["end_of_cycle_forecast"], forecast_valid=True,
+            forecast_confidence=forecast_result.get("confidence"),
+        )
+    else:
+        evaluation = evaluate_thresholds(
+            db_path, cycle_id=cycle_id or forecast_result.get("cycle_id"), meter_id=meter_id,
+            forecast_value=None, forecast_valid=False,
+        )
+    return {"forecast": forecast_result, "threshold_evaluation": evaluation}
+
+
+# ---------- threshold config CRUD + re-evaluation (BR-04, BR-13) ----------
+
+def list_thresholds(db_path: str | Path) -> list[dict]:
+    db_path = Path(db_path); initialize_application(db_path)
+    conn = _connect(db_path)
+    try:
+        return _threshold_module().list_thresholds(conn)
+    finally:
+        conn.close()
+
+
+def add_custom_threshold(db_path: str | Path, value, *, cycle_id: str | None = None, meter_id: str | None = None) -> dict:
+    """BR-13 add custom; BR-04 re-evaluate current afterwards (newly added already-met -> warn once; others unaffected)."""
+
+    db_path = Path(db_path); initialize_application(db_path); conn = _connect(db_path)
+    try:
+        with conn:
+            created = _threshold_module().add_custom_threshold(conn, value)
+    finally:
+        conn.close()
+    evaluation = evaluate_thresholds(db_path, cycle_id=cycle_id, meter_id=meter_id)
+    return {"threshold": created, "threshold_evaluation": evaluation}
+
+
+def edit_custom_threshold(db_path: str | Path, threshold_id: str, value, *, cycle_id: str | None = None, meter_id: str | None = None) -> dict:
+    """BR-04 edit custom; re-evaluate edited; unrelated not reset; protected can't edit."""
+
+    db_path = Path(db_path); initialize_application(db_path); conn = _connect(db_path)
+    try:
+        with conn:
+            edited = _threshold_module().edit_custom_threshold(conn, threshold_id, value)
+    finally:
+        conn.close()
+    evaluation = evaluate_thresholds(db_path, cycle_id=cycle_id, meter_id=meter_id)
+    return {"threshold": edited, "threshold_evaluation": evaluation}
+
+
+def remove_custom_threshold(db_path: str | Path, threshold_id: str) -> dict:
+    """EC-16 remove custom stops warnings; mandatory 200 + protected defaults cannot be removed."""
+
+    db_path = Path(db_path); initialize_application(db_path); conn = _connect(db_path)
+    try:
+        with conn:
+            ok = _threshold_module().remove_threshold(conn, threshold_id)
+    finally:
+        conn.close()
+    return {"removed": ok, "threshold_id": threshold_id}
+
+
+def dismiss_warning(db_path: str | Path, *, cycle_id: str, threshold_id: str) -> dict:
+    """BR-15 dismiss; OQ-20 mandatory persistent."""
+
+    db_path = Path(db_path); initialize_application(db_path); conn = _connect(db_path)
+    try:
+        with conn:
+            res = _threshold_module().dismiss_warning(conn, cycle_id, threshold_id)
+    finally:
+        conn.close()
+    return res
 
 
 def submit_reading_with_optional_image(
