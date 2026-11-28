@@ -156,7 +156,7 @@ Next Checkmark to Execute After Approval:
 
 ### Phase 4: Appliances, What-If Scenarios, Guidance & Verified Billing
 
-- [ ] **Slice 10: Appliance Inventory & Separate What-If Scenario Simulator (`FR-02`, `BR-16`, `BR-17`, `CON-07`, `EC-04`, `EC-19`–`EC-24`, `G-12`)**
+- [x] **Slice 10: Appliance Inventory & Separate What-If Scenario Simulator (`FR-02`, `BR-16`, `BR-17`, `CON-07`, `EC-04`, `EC-19`–`EC-24`, `G-12`)**
   - **Scope & Deliverables:**
     - Implement `Appliance Management` (`published-interface/` + `internal/`) to add, edit, and remove household appliances (name, wattage/estimated daily kWh, typical daily hours) and disclose incomplete/missing appliance data as a forecast limitation without inventing values (`BR-17`, `EC-04`, `EC-19`, `EC-24`).
     - Implement `Scenario Management` (`published-interface/` + `internal/`) allowing users to create what-if scenarios with planned usage limits (e.g., reducing AC hours/day) and request scenario projections via `Forecasting Engine`'s published interface (`ADR-002`).

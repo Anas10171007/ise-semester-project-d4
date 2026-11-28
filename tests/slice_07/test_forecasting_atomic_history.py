@@ -373,7 +373,9 @@ def test_no_scenario_contamination(db_path):
     _two_readings(db_path)
     _recalc(db_path)
     tables = set(_counts(db_path).keys())
-    assert not any("scenario" in t for t in tables)
+    # scenario tables (Slice 10) are separate; NOT mixed into forecast/history; no normal contamination
+    assert not any(t.startswith("forecast") and "scenario" in t for t in tables)
+    assert not any(t.startswith("history") and "scenario" in t for t in tables)
     assert not any("warning" in t or "threshold" in t or "scenario" in t for t in tables if t.startswith("forecast") or t.startswith("history"))
 
 

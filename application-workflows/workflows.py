@@ -143,7 +143,7 @@ def get_root_dashboard_state(db_path: str | Path) -> dict:
 
     return {
         "title": "Household Electricity Consumption Forecasting Application",
-        "slice": "Slice 09 — + mandatory 200 + custom warning lifecycle (in-app); no scenarios/verified tariffs yet",
+        "slice": "Slice 10 — + appliances + separate what-if scenarios (scenario-only); no verified tariffs/guidance yet",
         "architecture": "Modular Monolith (ADR-001); 10 domain modules; in-process published interfaces (ADR-004)",
         "module_count": len(modules_view),
         "modules": modules_view,
@@ -943,6 +943,127 @@ def dismiss_warning(db_path: str | Path, *, cycle_id: str, threshold_id: str) ->
     finally:
         conn.close()
     return res
+
+
+# ---------------------------------------------------------------------------
+# Slice 10 — Appliance Inventory & Separate What-If Scenario Simulator
+# (FR-02; BR-16, BR-17; CON-07; EC-04, EC-19–EC-24; G-12; OQ-21 ratified)
+#
+# Cross-module COORDINATION ONLY through published interfaces (ADR-006).
+# Appliance Management owns appliance info; Scenario Management owns scenarios
+# + planned limits + saved scenario results + calls Forecasting Engine scenario
+# (Scenario -> Forecasting published; no reverse); Forecasting computes; no
+# rules here; NORMAL forecast + readings + warnings UNCHANGED; scenario-only;
+# no appliance control; no guaranteed savings; no invented.
+# ---------------------------------------------------------------------------
+
+def _appliance_module():
+    return get_module_interface("appliance_management")
+
+
+def _scenario_module():
+    return get_module_interface("scenario_management")
+
+
+# ---- appliance inventory ----
+
+def list_appliances(db_path: str | Path) -> list[dict]:
+    db_path = Path(db_path); initialize_application(db_path); conn = _connect(db_path)
+    try:
+        return _appliance_module().list_appliances(conn)
+    finally:
+        conn.close()
+
+
+def get_appliance_limitations(db_path: str | Path) -> list[dict]:
+    db_path = Path(db_path); initialize_application(db_path); conn = _connect(db_path)
+    try:
+        return _appliance_module().appliance_limitations(conn)
+    finally:
+        conn.close()
+
+
+def add_appliance(db_path: str | Path, **fields) -> dict:
+    db_path = Path(db_path); initialize_application(db_path); conn = _connect(db_path)
+    try:
+        with conn:
+            r = _appliance_module().add_appliance(conn, **fields)
+    finally:
+        conn.close()
+    return r
+
+
+def edit_appliance(db_path: str | Path, appliance_id: str, **fields) -> dict:
+    db_path = Path(db_path); initialize_application(db_path); conn = _connect(db_path)
+    try:
+        with conn:
+            r = _appliance_module().edit_appliance(conn, appliance_id, **fields)
+    finally:
+        conn.close()
+    return r
+
+
+def remove_appliance(db_path: str | Path, appliance_id: str) -> dict:
+    db_path = Path(db_path); initialize_application(db_path); conn = _connect(db_path)
+    try:
+        with conn:
+            ok = _appliance_module().remove_appliance(conn, appliance_id)
+    finally:
+        conn.close()
+    return {"removed": ok, "appliance_id": appliance_id}
+
+
+# ---- what-if scenarios ----
+
+def create_scenario(
+    db_path: str | Path, *, name, planned_limits=None, cycle_id=None, meter_id=None, notes=None, scenario_id=None,
+    save_result: bool = False, as_of_date=None,
+) -> dict:
+    db_path = Path(db_path); initialize_application(db_path); conn = _connect(db_path)
+    try:
+        with conn:
+            scenario = _scenario_module().create_scenario(conn, name=name, planned_limits=planned_limits, cycle_id=cycle_id, meter_id=meter_id, notes=notes, scenario_id=scenario_id)
+            projection = _scenario_module().request_scenario_projection(conn, scenario_id=scenario["scenario_id"], as_of_date=as_of_date)
+            saved = None
+            if save_result:
+                saved = _scenario_module().save_result(conn, scenario_id=scenario["scenario_id"], result=projection)
+    finally:
+        conn.close()
+    return {"scenario": scenario, "projection": projection, "saved_result": saved}
+
+
+def list_scenarios(db_path: str | Path) -> list[dict]:
+    db_path = Path(db_path); initialize_application(db_path); conn = _connect(db_path)
+    try:
+        return _scenario_module().list_scenarios(conn)
+    finally:
+        conn.close()
+
+
+def request_scenario_projection(db_path: str | Path, **kw) -> dict:
+    db_path = Path(db_path); initialize_application(db_path); conn = _connect(db_path)
+    try:
+        return _scenario_module().request_scenario_projection(conn, **kw)
+    finally:
+        conn.close()
+
+
+def scenario_threshold_comparison(db_path: str | Path, scenario_value) -> dict:
+    db_path = Path(db_path); initialize_application(db_path); conn = _connect(db_path)
+    try:
+        return _scenario_module().scenario_threshold_comparison(conn, scenario_value)
+    finally:
+        conn.close()
+
+
+def get_typical_use_forecast(db_path: str | Path, *, cycle_id=None, meter_id=None, as_of_date=None) -> dict:
+    """Typical-Use Forecast (meter-based; UNCHANGED; read-only; no scenario)."""
+
+    db_path = Path(db_path); initialize_application(db_path); conn = _connect(db_path)
+    try:
+        return _forecasting_module().compute_forecast(conn, cycle_id=cycle_id, meter_id=meter_id, as_of_date=as_of_date)
+    finally:
+        conn.close()
 
 
 def submit_reading_with_optional_image(

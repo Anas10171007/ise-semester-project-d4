@@ -122,6 +122,12 @@ def disable_threshold(connection: sqlite3.Connection, threshold_id: str) -> None
     return _repo.disable_threshold(connection, threshold_id)
 
 
+def scenario_threshold_comparison(connection: sqlite3.Connection, scenario_value) -> dict:
+    """Slice 10 REVISED BR-16 scenario-only; pure read-only vs configured + mandatory 200; no `threshold_warning_state` read/modify; no normal change; no scenario alert."""
+
+    return _engine.scenario_threshold_comparison(connection, scenario_value)
+
+
 # ---------- warning state ----------
 
 def list_warning_states(connection: sqlite3.Connection, cycle_id: str) -> list[dict]:

@@ -14,6 +14,41 @@ MANDATORY_200_ID = _repo.MANDATORY_200_ID
 MANDATORY_THRESHOLD_VALUE = _repo.MANDATORY_THRESHOLD_VALUE
 
 
+def scenario_threshold_comparison(connection: sqlite3.Connection, scenario_value) -> dict:
+    """Slice 10 REVISED BR-16 scenario-only threshold comparison (PURE read-only).
+
+    Evaluates a SCENARIO forecast against configured thresholds + **mandatory
+    200-unit threshold**, reading `threshold_config` ONLY; **does NOT read or
+    modify `threshold_warning_state`;** no triggering/dismissing/re-arming; no
+    scenario alerts; no normal warning-state change; in-app only; no invented;
+    labeled scenario result. NOT part of normal `evaluate_thresholds`. 
+    """
+
+    thresholds = _repo.list_thresholds(connection, active_only=True)
+    results = []
+    met_any = False
+    if scenario_value is not None:
+        sv = float(scenario_value)
+        for t in thresholds:
+            met = sv >= float(t["value"])  # unrounded `>=`
+            met_any = met_any or met
+            results.append({
+                "threshold_id": t["threshold_id"], "value": t["value"], "kind": t["kind"],
+                "protected": t["protected"], "met": met, "unrounded": True,
+                "is_mandatory_200": t["threshold_id"] == MANDATORY_200_ID,
+            })
+    return {
+        "is_scenario_result": True, "scenario_only": True, "scenario_value": scenario_value,
+        "comparisons": results, "scenario_triggers_any": met_any,
+        "mandatory_200_met_in_scenario": any(c["is_mandatory_200"] and c["met"] for c in results),
+        # purity guarantees
+        "reads_threshold_config": True, "reads_warning_state": False, "modifies_warning_state": False,
+        "normal_warnings_unchanged": True, "no_trigger": True, "no_dismiss": True, "no_rearm": True,
+        "scenario_alert": None, "oq21_no_independent_scenario_alerts": True, "in_app_only": True,
+        "note": "scenario-only; pure read-only; does not read/modify threshold_warning_state; no normal change; no scenario alert; no appliance control; no guaranteed savings.",
+    }
+
+
 def evaluate_thresholds(
     connection: sqlite3.Connection,
     *,

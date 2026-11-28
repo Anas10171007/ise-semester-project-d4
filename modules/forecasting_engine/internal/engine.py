@@ -196,6 +196,153 @@ def _unavailable(reason: str, *, request=None, **extra) -> dict:
     return out
 
 
+SCENARIO_LABEL = "What-If Scenario Forecast (scenario-only; not actual; not guaranteed; no appliance control)"
+
+# Slice 10 REVISED (human review; team-approved Release 1 working formula for OQ-22; PRD provisional status noted):
+#   scenario_value = typical_forecast - baseline_appliance_kwh + planned_appliance_kwh
+#   floored at cycle_to_date_consumption
+SCENARIO_FORMULA_RATIFIED = (
+    "typical_forecast - baseline_appliance_kwh + planned_appliance_kwh, floored at cycle_to_date_consumption"
+)
+
+
+def _appliance_daily_kwh(ap) -> float | None:
+    """Entered appliance baseline daily kWh; nothing invented."""
+
+    if ap.get("estimated_daily_kwh") is not None:
+        return float(ap["estimated_daily_kwh"])
+    kw = (ap["wattage_w"] / 1000.0) if ap.get("wattage_w") is not None else None
+    hours = ap.get("typical_daily_hours")
+    if kw is not None and hours is not None:
+        return kw * float(hours)
+    return None
+
+
+def compute_scenario_forecast(
+    connection,
+    *,
+    cycle_id: str | None = None,
+    meter_id: str | None = None,
+    planned_limits: list | None = None,
+    appliances: list | None = None,
+    appliance_limitations: list | None = None,
+    as_of_date=None,
+) -> dict:
+    """Slice 10 SCENARIO-ONLY what-if projection; separate from typical; NOTHING stored/normal touched.
+
+    **Typical-Use Forecast (`compute_forecast`, meter-based) is COMPUTED FIRST
+    and returned UNCHANGED; normal current + warnings + readings NOT modified;
+    `compute_forecast` read-only.** No appliance control; no assuming planned
+    limits are followed; no guaranteed savings; nothing invented. 
+
+**NO direct dependency on Appliance Management** (REVISED): appliance records +
+appliance_limitations are passed EXPLICITLY in by Scenario Management /
+application-workflows; Forecasting Engine reads only Baseline + Reading.
+
+**RATIFIED Release-1 scenario-only working formula (team-approved; PRD OQ-22
+provisional status preserved):**
+    `scenario_value = typical_forecast - baseline_appliance_kwh + planned_appliance_kwh`,
+    **floored at `cycle_to_date_consumption`.**
+- `baseline_appliance_kwh` = entered appliance baseline kWh contribution over
+  the remaining-cycle horizon (estimated_daily_kwh OR wattage_w/1000 *
+  typical_daily_hours; nothing invented);
+- `planned_appliance_kwh` = appliance kW * planned_daily_hours * remaining_days
+  (scenario-only; user planned usage limit; not assumed followed);
+- per planned-limit appliance `{appliance_id, planned_daily_hours}`; matching
+  appliance; numeric >=0; **incomplete appliance skipped + disclosed; no
+  invented appliance value;** no appliance effect if data incomplete; 
+- scenario forecast NOT stored as normal; **Low confidence; scenario-only;
+  scenario-only threshold comparison (Threshold Management) separate; no
+  warning-state change.** `unavailable` not invented. 
+
+**PRD status:** OQ-22 provisional; human/team ratified Release-1 working
+formula; PRD not rewritten; not a claim beyond this scope.
+"""
+
+    base = compute_forecast(connection, cycle_id=cycle_id, meter_id=meter_id, as_of_date=as_of_date)
+    typical = base.get("end_of_cycle_forecast") if base.get("status") == "available" else None
+    cycle_to_date = base.get("cycle_to_date_consumption") or 0.0
+
+    appliances = appliances or []
+    appliance_limitations = appliance_limitations or []
+    remaining = base.get("remaining_days", 0) or 0
+
+    applied_limits = []
+    skipped_limits = []
+    baseline_appliance_kwh_total = 0.0
+    planned_appliance_kwh_total = 0.0
+
+    for pl in (planned_limits or []):
+        aid = pl.get("appliance_id")
+        ap = next((a for a in appliances if a.get("appliance_id") == aid or a.get("name") == aid), None)
+        planned_hours = pl.get("planned_daily_hours")
+        try:
+            planned_hours = None if planned_hours in (None, "") else float(planned_hours)
+        except (ValueError, TypeError):
+            planned_hours = None
+        if planned_hours is not None and planned_hours < 0:
+            planned_hours = None  # reject negative; nothing invented
+
+        kw = (ap["wattage_w"] / 1000.0) if (ap and ap.get("wattage_w") is not None) else None
+        typ_hours = ap.get("typical_daily_hours") if ap else None
+        baseline_daily = _appliance_daily_kwh(ap) if ap else None
+
+        # need matching appliance + entered kw + baseline + planned to compute reduction
+        if ap is None or kw is None or baseline_daily is None or planned_hours is None:
+            skipped_limits.append({
+                "appliance_id": aid, "planned_daily_hours": pl.get("planned_daily_hours"),
+                "reason": "incomplete appliance data (need entered wattage_w + typical_daily_hours/estimated_daily_kwh + planned_daily_hours + matching appliance); not invented; disclosed",
+            })
+            continue
+
+        baseline_appliance_kwh = baseline_daily * remaining
+        planned_appliance_kwh = kw * planned_hours * remaining
+        baseline_appliance_kwh_total += baseline_appliance_kwh
+        planned_appliance_kwh_total += planned_appliance_kwh
+        applied_limits.append({
+            "appliance_id": ap["appliance_id"], "name": ap["name"], "appliance_kw": kw,
+            "typical_daily_hours": typ_hours, "planned_daily_hours": planned_hours,
+            "baseline_appliance_kwh": baseline_appliance_kwh, "planned_appliance_kwh": planned_appliance_kwh,
+            "baseline_daily_kwh": baseline_daily, "remaining_days": remaining,
+        })
+
+    if typical is None:
+        return {
+            "status": UNAVAILABLE, "scenario_status": UNAVAILABLE, "typical_forecast": None, "scenario_forecast": None,
+            "reason": base.get("reason", "no defensible typical forecast; scenario cannot be calculated; nothing invented"),
+            "appliance_limitations": appliance_limitations, "applied_limits": applied_limits, "skipped_limits": skipped_limits,
+            "is_scenario": True, "is_actual": False, "scenario_only": True, "normal_forecast_unchanged": True,
+            "normal_warnings_unchanged": True, "readings_unchanged": True, "appliance_control": False, "guaranteed_savings": False,
+            "no_appliance_invented": True, "label": SCENARIO_LABEL, "confidence": CONFIDENCE_LOW, "scenario_threshold_comparison_separate": True,
+            "scenario_formula": SCENARIO_FORMULA_RATIFIED,
+        }
+
+    # RATIFIED Release-1 scenario-only working formula; floored at cycle_to_date
+    scenario_value = typical - baseline_appliance_kwh_total + planned_appliance_kwh_total
+    scenario_value = max(cycle_to_date, scenario_value)
+    scenario_adjustment_units = scenario_value - typical
+
+    return {
+        "status": "available", "scenario_status": "available",
+        "typical_forecast": typical, "typical_use_forecast": typical, "normal_forecast_unchanged": True,
+        "scenario_forecast": scenario_value, "scenario_value": scenario_value,
+        # ratified formula terms
+        "scenario_formula": SCENARIO_FORMULA_RATIFIED,
+        "baseline_appliance_kwh": baseline_appliance_kwh_total, "planned_appliance_kwh": planned_appliance_kwh_total,
+        "scenario_adjustment_units": scenario_adjustment_units, "floored_at_cycle_to_date": scenario_value == cycle_to_date,
+        "applied_limits": applied_limits, "skipped_limits": skipped_limits,
+        "appliance_limitations": appliance_limitations, "incomplete_appliance_disclosed": bool(appliance_limitations or skipped_limits),
+        "no_appliance_invented": True, "meter_based_still_runs": True,
+        "remaining_days": remaining, "cycle_to_date_consumption": cycle_to_date,
+        "is_scenario": True, "is_actual": False, "scenario_only": True,
+        "normal_forecast_unchanged": True, "normal_warnings_unchanged": True, "readings_unchanged": True,
+        "appliance_control": False, "planned_limit_assumed_followed": False, "guaranteed_savings": False,
+        "confidence": CONFIDENCE_LOW, "label": SCENARIO_LABEL,
+        "scenario_threshold_comparison_separate": True, "no_scenario_alerts_oq21": True,
+        "note": "Scenario-only; not assumed followed; no appliance control; no guaranteed savings; normal forecast/warnings unchanged; ratified Release-1 working formula (OQ-22 provisional; PRD not rewritten).",
+    }
+
+
 DEFAULT_READING_CADENCE_DAYS = 7  # Slice 08 default per checklist + ratified ADR-009 OQ-16; PRD OQ-16 open; NOT an official PRD rule; no scheduler
 POTENTIALLY_OUTDATED = "Potentially Outdated"
 

@@ -77,6 +77,31 @@ def build_change_explanation(previous: dict | None, new: dict) -> dict:
     return _engine.build_change_explanation(previous, new)
 
 
+def compute_scenario_forecast(
+    connection: sqlite3.Connection,
+    *,
+    cycle_id: str | None = None,
+    meter_id: str | None = None,
+    planned_limits: list | None = None,
+    appliances: list | None = None,
+    appliance_limitations: list | None = None,
+    as_of_date=None,
+) -> dict:
+    """Slice 10 scenario-only what-if; called by Scenario Management; typical + normal UNCHANGED; not stored normal; no appliance control.
+
+    **REVISED:** NO direct dependency on Appliance Management; `appliances` +
+    `appliance_limitations` passed EXPLICITLY in. **Ratified Release-1 working
+    formula (OQ-22 provisional; PRD not rewritten):** `typical_forecast -
+    baseline_appliance_kwh + planned_appliance_kwh`, floored at
+    `cycle_to_date_consumption`. scenario-only threshold comparison lives in
+    **Threshold Management** (not here)."""
+
+    return _engine.compute_scenario_forecast(
+        connection, cycle_id=cycle_id, meter_id=meter_id, planned_limits=planned_limits,
+        appliances=appliances, appliance_limitations=appliance_limitations, as_of_date=as_of_date,
+    )
+
+
 def evaluate_freshness(
     connection: sqlite3.Connection,
     *,

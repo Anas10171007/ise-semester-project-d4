@@ -272,4 +272,44 @@ Append-only log. One entry per completed slice. Records slice ID, requirements, 
   - Real uvicorn boot + httpx + sqlite3 (clean DB): `SERVER_READY=True`, `GET_THRESHOLDS_200=True`, `DEFAULTS=True`, `MANDATORY_200=True`, `PROTECTED=True`, `INAPP_ONLY=True`, `ONE_WARNING=True`, `CONFIG_VALS=[150,170,190,200]`, `MANDATORY_ROW=('mandatory',1,1)`, `STATES=[...triggered]`, `ROOT_200=True`; clean uvicorn. PASS.
 - **Not run / not claimed:** no scenario (Slice 10); no NFR; no acceptance-test execution; no human usability test; nothing invented; no unverified billing; PRD OQs open.
 - **Conflict / honesty flagged (not silently resolved):** PRD OQ-19 (default removal + edited-state) open vs checklist + ratified ADR-009 protected + re-eval; OQ-06/OQ-18/OQ-20 open vs ratified working; not claimed resolved in PRD; PRD not rewritten; no unverified billing.
-- **Next:** Slice 10 (human-authorized)."
+- **Next:** Slice 10 (human-authorized).
+
+---
+
+## Slice 09 — Human review: ACCEPTED
+
+- **Date:** 2026-11-28
+- **Decision (human):** Slice 09 ACCEPTED. Threshold Management, protected 150/170/190 + non-removable mandatory 200, custom CRUD + validation, unrounded `>=`, armed/triggered + silent re-arm + no re-arm on invalid, BR-14/BR-15/BR-18, persistent mandatory 200, in-app only, no scenario, UI, SQLite, tests, living artifacts (plan-v09.md + this log) confirmed. No open question resolved; no test claimed beyond retained outputs.
+- **Next:** Slice 10 (human-authorized).
+
+---
+
+## Slice 10 — Appliance Inventory & Separate What-If Scenario Simulator (`FR-02`, `BR-16`, `BR-17`, `CON-07`, `EC-04`, `EC-19`–`EC-24`, `G-12`)
+
+- **Slice ID:** 10
+- **Mode:** AFK (single slice; human review required before Slice 11; no interactive clarification; nothing silently resolved).
+- **Requirements / ADRs:** FR-02.1/2.2/2.3/2.4/2.5; BR-16, BR-17; CON-07; EC-04/19/20/21/22/23/24; G-12; OQ-21 ratified ADR-009 (PRD open). ADR-001/002/003/004/006/007/008/**ADR-009 accepted**. **Scenario-only; no appliance control; no guaranteed savings; no invented; no normal contamination; no new module/tech; no scheduler; PRD not rewritten.** **NOTE: scenario-only what-if formula is a WORKING model, NOT a PRD-approved formula; PRD OQ-22 remains open; flagged.**
+- **Plan snapshot:** `docs/plans/plan-v10.md` (v10).
+- **Architecture:** Appliance owns `appliance`; Scenario owns `scenario`+`scenario_result`; **Scenario->Forecasting published; no reverse**; Forecasting `compute_scenario_forecast`; no cross-module internal; no rules in workflows/UI; no DB in delivery; no normal reading/forecast/warning writes; no scenario mixing.
+- **Tests run (actual):**
+  - `python -m pytest -v` -> **PASS, 269 passed, 1 warning in ~40s** (Python 3.14.0, pytest 9.2.0). 8 conformance + 13 slice-01 + 23 slice-02 + 43 slice-03 + 38 slice-04 + 31 slice-05 + 19 slice-06 + 25 slice-07 + 18 slice-08 + 39 slice-09 + 12 slice-10. Warning = third-party StarletteDeprecationWarning (httpx2).
+  - `python -m pytest tests/slice_10 -v` -> **12 passed**.
+    - appliance add/edit/remove; optional usage; incomplete disclosed not invented; reject invalid.
+    - **Quality gate AC+Fan; limit AC 2hrs/day; What-If drops; Typical-Use + readings + normal warnings unchanged; kw1.5*(8-2)=9; scenario-only; no control; no savings; not assumed followed; no normal storage.**
+    - **EC-24 delete all appliances meter-based still + disclosure; no invented.** BR-17. BR-16 scenario-only threshold no normal change; OQ-21. separate storage. UI. Conformance PASS.
+  - Real uvicorn boot + httpx + sqlite3 (clean DB): `SERVER_READY=True`, `APPLIANCES_200=True`, `SCENARIOS_200=True`, `NO_CONTROL=True`, `NO_SAVINGS_GUARANTEE=True`, `SCENARIO_CREATED=1`, `SCENARIO_RESULT=1`, `SCENARIO_FORECAST=(4.0,22.0)`, `NORMAL_UNCHANGED=True True True`, `ROOT_200=True`; clean uvicorn. PASS.
+- **Not run / not claimed:** no verified billing (Slice 11); no guidance (Slice 11); no NFR; no acceptance-test execution; no human usability test; nothing invented; no PRD-approved scenario formula claimed; PRD OQs open.
+- **Conflict / honesty flagged (not silently resolved):** OQ-22 + what-if formula PRD-open; working scenario model not claimed approved; OQ-21 no scenario alerts; incomplete disclosed; no invented; PRD not rewritten. [Superseded by Human Review REVISE below.]
+- **Next:** Slice 11 (human-authorized).
+
+---
+
+## Slice 10 — Human review: REVISE + revision loop
+
+- **Date:** 2026-11-28
+- **Decision (human):** Slice 10 **REVISE**. Three targeted refinements (then re-tested; full suite re-run). Initial `docs/plans/plan-v10.md` **preserved**; revised snapshot `docs/plans/plan-v10-revised.md`.
+1. **`scenario_threshold_comparison` moved OUT of Forecasting Engine INTO Threshold Management** (`modules/threshold_management/published-interface/interface.py` + `internal/engine.py`); pure read-only; evaluates scenario vs configured thresholds + mandatory 200; **does NOT read or modify `threshold_warning_state`**; no normal change; no scenario alert. `Scenario Management` delegates to Threshold (not Forecasting). (architecture §5–§6; BR-16.)
+2. **Removed direct dependency Forecasting Engine -> Appliance Management.** `compute_scenario_forecast(..., appliances=..., appliance_limitations=..., planned_limits=...)`; **Scenario Management / application-workflows read Appliance published + pass appliance records + planned usage limits explicitly.** Forecasting reads only Baseline + Reading. No reverse; no circular. (architecture §5–§6.)
+3. **Ratified Release-1 scenario-only working formula for OQ-22:** `scenario_value = typical_forecast - baseline_appliance_kwh + planned_appliance_kwh`, **floored at `cycle_to_date_consumption`.** **PRD provisional status for OQ-22 preserved; PRD not rewritten; nothing invented; no claim beyond Release-1 working;** no appliance control; no guaranteed savings; no normal contamination.
+- **Tests re-run (actual):** `python -m pytest` -> **PASS, 269 passed, 1 warning** (Python 3.14.0, pytest 9.2.0; third-party httpx2 warning only). Conformance no `Forecasting->Appliance`; no `scenario_threshold_comparison` in Forecasting; no cross-module internal; `scenario_threshold_comparison` in Threshold; no `threshold_warning_state` read/modify; scenario separate. NOT re-marked accepted; awaiting human re-review.
+- **Next:** human re-review of revision; then Slice 11."

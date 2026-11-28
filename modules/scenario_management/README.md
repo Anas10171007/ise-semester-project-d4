@@ -1,19 +1,18 @@
 # Scenario Management
 
-**Status:** Slice 01 scaffold — structure only; no domain logic implemented.
+**Status:** Slice 10 implemented + REVISED (human review).
 
-## Responsibility (architecture.md §5, ADR-002)
+## Responsibility (architecture.md §5, ADR-002, ADR-004)
 User-created what-if scenarios, planned usage limits and saved scenario results.
 
-## Boundary
-- Requests calculations from **Forecasting Engine** through its published interface; scenario results remain separate from actual readings, normal forecasts and normal warning states (BR-16, ADR-002, ADR-004).
-- Scenario-only threshold comparison must not alter normal warning states.
-- Planned usage limits affect only what-if results; nothing implies physical appliance control or guaranteed savings (CON-07).
-- Cross-module access only via `published-interface/interface.py`; `internal/` is private.
+## Slice 10 implemented
+- `internal/` repository + `published-interface/`; owns `scenario` + `scenario_result`.
+- `create_scenario`, `list`, `get`, `remove`, `save_result`; planned usage limits `{appliance_id, planned_daily_hours}`; numeric >=0; nothing invented.
+- **Scenario -> Appliance Management** published (reads appliance + limitations, passes explicitly); **Scenario -> Forecasting Engine** published `compute_scenario_forecast`; **Scenario -> Threshold Management** `scenario_threshold_comparison`; **no reverse; no Forecasting->Appliance.**
+- **scenario results separate; nothing written to reading/forecast/warning;** scenario-only threshold comparison no normal change (BR-16); **OQ-21 no independent scenario alerts.**
+- planned limits only what-if; not actual; not assumed followed; no appliance control; no guaranteed savings. 
 
-## Persistence
-- One shared SQLite DB, logical module ownership; module-prefixed tables when added.
-- No owned domain tables in Slice 01. `initialize_schema(connection)` hook is a no-op stub.
-
-## Open questions preserved
-OQ-21 remains open in the PRD.
+## REVISED (human review)
+- `scenario_threshold_comparison` delegates to **Threshold Management** (not Forecasting). 
+- appliance records + planned limits passed explicitly to Forecasting. 
+- **Ratified Release-1 scenario-only working formula (OQ-22 provisional):** `scenario_value = typical_forecast - baseline_appliance_kwh + planned_appliance_kwh`, floored at `cycle_to_date_consumption`. 

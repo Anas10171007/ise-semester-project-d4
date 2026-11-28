@@ -118,6 +118,10 @@ def test_only_expected_tables_created(tmp_db_path: Path):
         "history_forecast",
         # Slice 09:
         "threshold_config",
+        # Slice 10:
+        "appliance",
+        "scenario",
+        "scenario_result",
     }
 
 

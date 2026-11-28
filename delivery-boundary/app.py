@@ -315,6 +315,66 @@ async def add_threshold_route(request: Request) -> RedirectResponse:
     return RedirectResponse(url="/thresholds", status_code=303)
 
 
+# ---------------------------------------------------------------------------
+# Slice 10 — Appliances + Separate What-If Scenario Simulator (FR-02; BR-16/17)
+# Presentation ONLY; no domain rules; no DB; no calc here; scenario-only;
+# Typical-Use vs What-If distinct; normal forecast + readings + warnings unchanged.
+# ---------------------------------------------------------------------------
+
+@app.get("/appliances", response_class=HTMLResponse)
+def appliances_page(request: Request) -> HTMLResponse:
+    appliances = workflows.list_appliances(_db_path())
+    limitations = workflows.get_appliance_limitations(_db_path())
+    return templates.TemplateResponse(request, "appliances.html", {"appliances": appliances, "limitations": limitations})
+
+
+@app.post("/appliances")
+async def add_appliance_route(request: Request) -> RedirectResponse:
+    form = parse_qs((await request.body()).decode("utf-8"), keep_blank_values=True)
+    workflows.add_appliance(_db_path(), name=_first(form, "name"),
+                            wattage_w=_first(form, "wattage_w") or None,
+                            estimated_daily_kwh=_first(form, "estimated_daily_kwh") or None,
+                            typical_daily_hours=_first(form, "typical_daily_hours") or None)
+    return RedirectResponse(url="/appliances", status_code=303)
+
+
+@app.post("/appliances/{appliance_id}/remove")
+async def remove_appliance_route(appliance_id: str) -> RedirectResponse:
+    workflows.remove_appliance(_db_path(), appliance_id)
+    return RedirectResponse(url="/appliances", status_code=303)
+
+
+@app.get("/scenarios", response_class=HTMLResponse)
+def scenarios_page(request: Request) -> HTMLResponse:
+    """What-If Simulator: Typical-Use vs What-If distinct; scenario-only; normal unchanged."""
+    db = _db_path()
+    active = workflows.get_active_billing_cycle(db)
+    cycle_id = active["cycle"]["cycle_id"] if active else None
+    typical = workflows.get_typical_use_forecast(db, cycle_id=cycle_id)
+    scenarios = workflows.list_scenarios(db)
+    appliances = workflows.list_appliances(db)
+    limitations = workflows.get_appliance_limitations(db)
+    return templates.TemplateResponse(request, "scenarios.html", {
+        "typical": typical, "scenarios": scenarios, "appliances": appliances,
+        "limitations": limitations, "cycle_id": cycle_id,
+    })
+
+
+@app.post("/scenarios")
+async def create_scenario_route(request: Request) -> RedirectResponse:
+    """Create what-if scenario with planned usage limit; scenario-only; no normal change; no appliance control."""
+    form = parse_qs((await request.body()).decode("utf-8"), keep_blank_values=True)
+    appliance_id = _first(form, "appliance_id") or None
+    hours = _first(form, "planned_daily_hours")
+    planned = []
+    if appliance_id:
+        planned = [{"appliance_id": appliance_id, "planned_daily_hours": hours or None}]
+    active = workflows.get_active_billing_cycle(_db_path())
+    cycle_id = active["cycle"]["cycle_id"] if active else None
+    workflows.create_scenario(_db_path(), name=_first(form, "name") or "What-If", planned_limits=planned, cycle_id=cycle_id, save_result=True)
+    return RedirectResponse(url="/scenarios", status_code=303)
+
+
 @app.post("/meter-replacement")
 async def declare_replacement_route(request: Request) -> RedirectResponse:
     """Proactive Declare Meter Replacement (EC-48), even when reading not lower. Separate baseline. No domain logic."""

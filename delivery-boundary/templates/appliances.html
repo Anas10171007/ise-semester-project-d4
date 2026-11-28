@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Appliances — Slice 10</title><link rel="stylesheet" href="/static/styles.css"></head>
+<body>
+<header><h1>Appliance Inventory</h1><p class="slice-status">Slice 10 — add/edit/remove; incomplete disclosed; no appliance control; not actual. No domain logic in this view.</p>
+<nav aria-label="Primary"><a href="/">Dashboard</a> · <a href="/scenarios">What-If</a></nav></header>
+<main id="main">
+  <section aria-labelledby="list-heading"><h2 id="list-heading">Appliances</h2>
+    <table><caption>Entered appliance info (not actual consumption)</caption>
+      <thead><tr><th scope="col">Name</th><th scope="col">Wattage (W)</th><th scope="col">Est. daily kWh</th><th scope="col">Typical hours/day</th><th scope="col"></th></tr></thead>
+      <tbody>{% for a in appliances %}<tr><td>{{ a.name }}</td><td>{{ a.wattage_w if a.wattage_w is not none else "—" }}</td><td>{{ a.estimated_daily_kwh if a.estimated_daily_kwh is not none else "—" }}</td><td>{{ a.typical_daily_hours if a.typical_daily_hours is not none else "—" }}</td><td><form method="post" action="/appliances/{{ a.appliance_id }}/remove"><button type="submit">Remove</button></form></td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+  <section aria-labelledby="add-heading"><h2 id="add-heading">Add appliance</h2>
+    <form method="post" action="/appliances">
+      <label>Name <input type="text" name="name" required></label>
+      <label>Wattage W <em>(optional)</em> <input type="text" name="wattage_w"></label>
+      <label>Est. daily kWh <em>(optional)</em> <input type="text" name="estimated_daily_kwh"></label>
+      <label>Typical hours/day <em>(optional)</em> <input type="text" name="typical_daily_hours"></label>
+      <button type="submit">Add appliance</button>
+    </form>
+    <p class="note">Incomplete/missing data disclosed; no value invented; meter-based forecast still runs (BR-17, EC-04/19/24). No appliance control (CON-07).</p>
+  </section>
+  {% if limitations %}<section aria-labelledby="limits-heading"><h2 id="limits-heading">Incomplete appliance data</h2><ul>{% for l in limitations %}<li>{{ l.name }}: missing {{ l.missing | join(", ") }} — disclosed, not invented.</li>{% endfor %}</ul></section>{% endif %}
+</main>
+<footer><p>Slice 10.</p></footer></body></html>

@@ -1,18 +1,12 @@
 # Appliance Management
 
-**Status:** Slice 01 scaffold — structure only; no domain logic implemented.
+**Status:** Slice 10 implemented.
 
 ## Responsibility (architecture.md §5, ADR-002)
 Appliance information and typical-use information.
 
-## Boundary
-- Does **not** control appliances or assert that planned usage is followed (BR-16, CON-07).
-- Incomplete/missing appliance data is disclosed as a forecast limitation; no values invented; meter-based forecasting still works (BR-17).
-- Cross-module access only via `published-interface/interface.py`; `internal/` is private.
-
-## Persistence
-- One shared SQLite DB, logical module ownership; module-prefixed tables when added.
-- No owned domain tables in Slice 01. `initialize_schema(connection)` hook is a no-op stub.
-
-## Open questions preserved
-OQ-21, OQ-22 remain open in the PRD.
+## Slice 10 implemented
+- `internal/` repository + `published-interface/`; owns `appliance`; `add/edit/remove`, `list`, `get`, `appliance_limitations`, `initialize_schema`.
+- `appliance(name, wattage_w, estimated_daily_kwh, typical_daily_hours)`; name required; usage optional; non-negative numeric; nothing invented; retained until changed/removed.
+- **BR-17/FR-02.5 incomplete/missing disclosed; no appliance data disclosed; meter-based forecast still runs; no invented.**
+- **no appliance control; not evidence of actual consumption; no guaranteed savings; planned limits not stored here (Scenario).** (FR-02.1/2.2/2.5, BR-16/17, CON-07, EC-04/19/20/24.)

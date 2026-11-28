@@ -402,6 +402,8 @@ def test_no_mandatory_threshold_or_full_threshold_crud_added_in_slice03(db_path)
             "forecast_current",  # Slice 07 Forecasting Engine owns current forecast
             "history_forecast",  # Slice 07 History Management owns historical forecasts
             "threshold_config",  # Slice 09 Threshold Management owns threshold configuration
+            # Slice 10:
+            "appliance", "scenario", "scenario_result",
             # (slice-03 snapshot assertion retained; repo now includes later slices)
         }
     finally:
