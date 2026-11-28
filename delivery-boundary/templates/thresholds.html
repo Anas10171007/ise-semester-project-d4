@@ -36,10 +36,23 @@
   <div class="table-wrap table-wrapper">
     <table>
       <caption>Active thresholds</caption>
-      <thead><tr><th scope="col">Value</th><th scope="col">Kind</th><th scope="col">Protected</th><th scope="col">State</th></tr></thead>
+      <thead><tr><th scope="col">Value</th><th scope="col">Kind</th><th scope="col">Protected</th><th scope="col">State</th><th scope="col">Action</th></tr></thead>
       <tbody>
         {% for t in thresholds %}
-        <tr><td><strong>{{ t.value }}</strong></td><td>{{ t.kind }}</td><td>{{ "yes" if t.protected else "no" }}</td><td>{{ t.threshold_id }}</td></tr>
+        <tr>
+          <td><strong>{{ t.value }}</strong></td>
+          <td>{{ t.kind }}</td>
+          <td>{{ "yes" if t.protected else "no" }}</td>
+          <td>{{ t.threshold_id }}</td>
+          <td>
+            {% if not t.protected %}
+            <form method="post" action="/thresholds/remove" style="display:inline;">
+              <input type="hidden" name="threshold_id" value="{{ t.threshold_id }}">
+              <button type="submit" class="btn btn-remove">Remove</button>
+            </form>
+            {% else %}<span class="note">Protected</span>{% endif %}
+          </td>
+        </tr>
         {% endfor %}
       </tbody>
     </table>

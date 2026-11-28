@@ -274,6 +274,22 @@ button.btn-secondary {
   color: #ffffff;
 }
 
+.btn-remove {
+  min-height: 38px;
+  padding: .3rem .7rem;
+  background: transparent;
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  color: #fca5a5;
+  font-size: .85rem;
+}
+
+.btn-remove:hover,
+.btn-remove:focus-visible {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: #f87171;
+  color: #fecaca;
+}
+
 .quick-actions {
   display: flex;
   flex-wrap: wrap;

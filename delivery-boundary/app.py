@@ -325,6 +325,15 @@ async def add_threshold_route(request: Request) -> RedirectResponse:
     return RedirectResponse(url="/thresholds", status_code=303)
 
 
+@app.post("/thresholds/remove")
+async def remove_threshold_route(request: Request) -> RedirectResponse:
+    """Remove a custom threshold; protected defaults and mandatory 200 rejected upstream."""
+
+    form = parse_qs((await request.body()).decode("utf-8"), keep_blank_values=True)
+    workflows.remove_custom_threshold(_db_path(), _first(form, "threshold_id"))
+    return RedirectResponse(url="/thresholds", status_code=303)
+
+
 # ---------------------------------------------------------------------------
 # Slice 10 — Appliances + Separate What-If Scenario Simulator (FR-02; BR-16/17)
 # Presentation ONLY; no domain rules; no DB; no calc here; scenario-only;
