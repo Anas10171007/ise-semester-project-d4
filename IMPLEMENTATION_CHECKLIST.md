@@ -188,7 +188,7 @@ Next Checkmark to Execute After Approval:
     - *Functional:* Set target `180.5` -> enter readings totaling `90.25` -> displays `90.25 / 180.5`, remaining `90.25`, `50.0%` labeled `Recorded to Date`; forecast changes -> target progress does not change (`AC-17.4`); start new cycle -> `180.5` target carries forward (`AC-17.6`).
     - *Negative & BVA:* Test boundaries `0` (reject), `0.1` (accept), `199.9` (accept), `200.0` (reject), `150.25` (reject >1 decimal); exceed target (`185` actual vs `180.5` target) -> remaining shows `0`, no alert raised (`AC-17.9`).
 
-- [ ] **Slice 13: On-Demand Historical Data CSV Export (`FR-16`, `D-20`–`D-22`, `D-27`, `AC-16`, `G-13`)**
+- [x] **Slice 13: On-Demand Historical Data CSV Export (`FR-16`, `D-20`–`D-22`, `D-27`, `AC-16`, `G-13`)**
   - **Scope & Deliverables:**
     - Implement an on-demand, read-only CSV export workflow in `application-workflows/` that gathers all accepted meter readings (`Reading Management`), all historical forecast records (`History Management`), and billing-cycle metadata (`Baseline Management`) through published interfaces (`D-22`, `D-27`).
     - Format the CSV strictly per `D-20` and `D-21`: exact header `reading_date,recorded_value,forecast_date,forecast_value,billing_cycle`, one row per accepted reading (leaving `forecast_date` and `forecast_value` empty) and one row per historical forecast record (leaving `reading_date` and `recorded_value` empty), covering all history with no date filter and **excluding the active current forecast** (`D-22`).

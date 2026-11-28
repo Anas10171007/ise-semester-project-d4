@@ -367,4 +367,28 @@ Append-only log. One entry per completed slice. Records slice ID, requirements, 
     - **AC-17.9 exceed 185->remaining 0 no alert; at target;** AC-17.4; ASR-12 no effect on 200/thresholds/warnings/forecast; no target-based; UI. Conformance PASS.
   - Real uvicorn boot + httpx + sqlite3 (clean DB): `SERVER_READY=True`, `TARGET_200=True`, `RECORDED_TO_DATE=True`, `CONSUMED_TARGET=True`, `REMAINING=True`, `PERCENT=True`, `NO_ALERT=True`, `INVALID_TARGET_400=True`, `HOUSEHOLD_TARGET=180.5`, `THRESHOLDS=[150,170,190,200]`, `WARN_COUNT=0`, `ROOT_200=True`; clean uvicorn. PASS.
 - **Not run / not claimed:** no CSV (Slice 13); no printable report (Slice 14); no NFR; no acceptance-test execution; no human usability test; G-14 not claimed closed beyond slice; nothing invented; PRD OQs open.
-- **Next:** Slice 13 (human-authorized)."
+- **Next:** Slice 13 (human-authorized).
+
+---
+
+## Slice 12 — Human review: ACCEPTED
+
+- **Date:** 2026-11-28
+- **Decision (human):** Slice 12 ACCEPTED. Household-owned monthly target (D-16; not Threshold), D-17/D-18, D-29, D-19/D-28 progress, ASR-12, no target-based alerts, no change to mandatory-200/configured/warnings/forecast, UI, SQLite, tests, living artifacts (plan-v12.md + this log) confirmed. No open question resolved; no test claimed beyond retained outputs.
+- **Next:** Slice 13 (human-authorized).
+
+---
+
+## Slice 13 — On-Demand Historical Data CSV Export (`FR-16`, `D-20`–`D-22`, `D-27`, `AC-16`, `G-13`)
+
+- **Slice ID:** 13
+- **Mode:** AFK (single slice; human review required before Slice 14; no interactive clarification; nothing silently resolved).
+- **Requirements / ADRs:** FR-16.1/16.2/16.3; D-20, D-21, D-22, D-27; AC-16.1/AC-16.2/AC-16.3/AC-16.4; G-13. ADR-001/002/003/004/006/007/008/**ADR-009 accepted**. **Read-only; on-demand; not stored; no mutation; no current; no range filter; no Forecasting Engine dep (D-22); no invented; no NFR claimed; PRD not rewritten; PRD OQs remain open.**
+- **Plan snapshot:** `docs/plans/plan-v13.md` (v13).
+- **Architecture:** app-workflows gather via published (Reading+History+Baseline); no rules; no DB mutation; no FE; no cross-module internal; no reverse; no DB in delivery; `app_module_registry` `INSERT OR IGNORE` (no mutation); CSV stdlib.
+- **Tests run (actual):**
+  - `python -m pytest -v` -> **PASS, 341 passed, 1 warning in ~33s** (Python 3.14.0, pytest 9.2.0). +11 slice-13. Warning = third-party StarletteDeprecationWarning (httpx2).
+  - `python -m pytest tests/slice_13 -v` -> **11 passed**. exact header; 5cols; reading+historical; empty N/A no zero; all history no filter current excluded; billing_cycle; **AC-16.2 zero mutation counts+checksums+identical; no file; no FE;** empty header; UI text/csv + attachment + button. Conformance PASS.
+  - Real uvicorn boot + httpx + sqlite3 (clean DB): `SERVER_READY=True`, `CSV_200=True`, `text/csv`, `attachment; filename=history.csv`, `HEADER=[...]`, `NCOLS=True`, `READINGS=3`, `HIST_FORECASTS=1`, `ZERO_MUTATION=True`, `CURRENT_EXCLUDED`, `BUTTON=True`, `ROOT_200=True`. PASS.
+- **Not run / not claimed:** no printable report (Slice 14); no NFR; no acceptance-test execution; no human usability test; G-13 not claimed closed beyond slice.
+- **Next:** Slice 14 (human-authorized)."

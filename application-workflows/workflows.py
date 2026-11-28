@@ -91,7 +91,7 @@ def initialize_application(db_path: str | Path) -> dict:
                 info = interface.status()
                 connection.execute(
                     f"""
-                    INSERT OR REPLACE INTO {APP_TABLE_MODULE_REGISTRY}
+                    INSERT OR IGNORE INTO {APP_TABLE_MODULE_REGISTRY}
                         (module_name, display_name, responsibility, published_interface, wired_in_process)
                     VALUES (?, ?, ?, ?, ?)
                     """,
@@ -1254,3 +1254,90 @@ def get_actual_cycle_to_date_consumption(
         return reading.get_actual_cycle_to_date_consumption(connection, cycle_id=cycle_id, meter_id=meter_id)
     finally:
         connection.close()
+
+
+# ---------------------------------------------------------------------------
+# Slice 13 — On-Demand Historical Data CSV Export (FR-16; D-20, D-21, D-22, D-27)
+#
+# Cross-module COORDINATION ONLY through published interfaces (ADR-006).
+# **READ-ONLY; generated on demand; NOT stored; no DB mutation; no file on
+# disk; no Forecasting Engine dependency (D-22).** Reading Management (all
+# accepted readings) + History Management (all historical forecasts) +
+# Baseline Management (billing-cycle metadata). no rules here; CSV formatting
+# only; nothing invented; empty fields; current forecast EXCLUDED. app-workflows
+# produces CSV text; delivery presents text/csv. 
+# ---------------------------------------------------------------------------
+
+CSV_HEADER = ("reading_date", "recorded_value", "forecast_date", "forecast_value", "billing_cycle")
+
+
+def _billing_cycle_label(cycle_id: str | None, cycles_by_id: dict) -> str:
+    if not cycle_id:
+        return ""
+    c = cycles_by_id.get(cycle_id)
+    if c is None:
+        return str(cycle_id)
+    return str(c.get("cycle_label") or c.get("cycle_id") or cycle_id)
+
+
+def build_history_csv_rows(db_path: str | Path) -> list[list[str]]:
+    """D-20/D-21/D-22 rows; read-only via published; nothing invented; no current; no rules."""
+
+    db_path = Path(db_path)
+    initialize_application(db_path)
+    reading = _reading_module()
+    history = _history_module()
+    baseline = _baseline_module()
+    connection = _connect(db_path)
+    try:
+        readings = reading.list_reading_history(connection)               # all accepted, no range filter
+        historical_forecasts = history.list_history(connection)            # all historical, no range filter; current excluded
+        cycles = baseline.list_cycles(connection)
+    finally:
+        connection.close()
+
+    cycles_by_id = {c["cycle_id"]: c for c in cycles}
+    rows: list[list[str]] = [list(CSV_HEADER)]
+
+    # one row per accepted reading; forecast fields EMPTY (D-20/D-21)
+    for r in readings:
+        rows.append([
+            str(r.get("reading_date") or ""),
+            _num_cell(r.get("reading_value")),
+            "",  # forecast_date empty
+            "",  # forecast_value empty
+            _billing_cycle_label(r.get("cycle_id"), cycles_by_id),
+        ])
+
+    # one row per historical forecast record; reading fields EMPTY (D-20/D-21)
+    for h in historical_forecasts:
+        rows.append([
+            "",  # reading_date empty
+            "",  # recorded_value empty
+            str(h.get("forecast_created_at") or h.get("created_at") or h.get("archived_at") or ""),
+            _num_cell(h.get("end_of_cycle_forecast")),
+            _billing_cycle_label(h.get("cycle_id"), cycles_by_id),
+        ])
+
+    return rows
+
+
+def _num_cell(value) -> str:
+    """D-21 empty when unavailable; no marker; no zero invented."""
+
+    if value is None or value == "":
+        return ""
+    return str(value)
+
+
+def export_history_csv(db_path: str | Path) -> str:
+    """FR-16 on-demand read-only CSV; exact header; no current; no mutation; no storage."""
+
+    import csv
+    import io
+
+    rows = build_history_csv_rows(db_path)
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\n")
+    writer.writerows(rows)
+    return buffer.getvalue()

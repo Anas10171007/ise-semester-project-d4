@@ -425,6 +425,25 @@ async def clear_target_route() -> RedirectResponse:
     return RedirectResponse(url="/target", status_code=303)
 
 
+# ---------------------------------------------------------------------------
+# Slice 13 — On-Demand Historical Data CSV Export (FR-16; D-20–D-22; D-27; AC-16)
+# Presentation ONLY; read-only; generated on demand; NOT stored; no DB writes;
+# no mutation; text/csv + Content-Disposition attachment; no current forecast.
+# ---------------------------------------------------------------------------
+
+@app.get("/export/history.csv")
+def export_history_csv_route() -> "Response":
+    """Export History (CSV): exact header; one row per reading/historical forecast; empty N/A; all history; current excluded; read-only."""
+
+    from fastapi.responses import Response
+    csv_text = workflows.export_history_csv(_db_path())
+    return Response(
+        content=csv_text,
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="history.csv"'},
+    )
+
+
 @app.post("/meter-replacement")
 async def declare_replacement_route(request: Request) -> RedirectResponse:
     """Proactive Declare Meter Replacement (EC-48), even when reading not lower. Separate baseline. No domain logic."""
