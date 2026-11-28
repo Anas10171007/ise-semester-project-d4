@@ -312,4 +312,31 @@ Append-only log. One entry per completed slice. Records slice ID, requirements, 
 2. **Removed direct dependency Forecasting Engine -> Appliance Management.** `compute_scenario_forecast(..., appliances=..., appliance_limitations=..., planned_limits=...)`; **Scenario Management / application-workflows read Appliance published + pass appliance records + planned usage limits explicitly.** Forecasting reads only Baseline + Reading. No reverse; no circular. (architecture §5–§6.)
 3. **Ratified Release-1 scenario-only working formula for OQ-22:** `scenario_value = typical_forecast - baseline_appliance_kwh + planned_appliance_kwh`, **floored at `cycle_to_date_consumption`.** **PRD provisional status for OQ-22 preserved; PRD not rewritten; nothing invented; no claim beyond Release-1 working;** no appliance control; no guaranteed savings; no normal contamination.
 - **Tests re-run (actual):** `python -m pytest` -> **PASS, 269 passed, 1 warning** (Python 3.14.0, pytest 9.2.0; third-party httpx2 warning only). Conformance no `Forecasting->Appliance`; no `scenario_threshold_comparison` in Forecasting; no cross-module internal; `scenario_threshold_comparison` in Threshold; no `threshold_warning_state` read/modify; scenario separate. NOT re-marked accepted; awaiting human re-review.
-- **Next:** human re-review of revision; then Slice 11."
+- **Next:** human re-review of revision; then Slice 11.
+
+---
+
+## Slice 10 (Revised) — Human review: ACCEPTED
+
+- **Date:** 2026-11-28
+- **Decision (human):** Slice 10 (Revised) ACCEPTED after revision. `scenario_threshold_comparison` in Threshold Management (pure read-only; no `threshold_warning_state` read/modify); no `Forecasting->Appliance`; appliance records + planned limits passed explicitly; **Ratified Release-1 scenario-only OQ-22 formula `typical_forecast - baseline_appliance_kwh + planned_appliance_kwh` floored at `cycle_to_date_consumption`, PRD provisional preserved.** plan-v10 preserved + plan-v10-revised. Revision loop recorded. Full suite 269 passed. No test claimed beyond retained outputs.
+- **Next:** Slice 11 (human-authorized).
+
+---
+
+## Slice 11 — Actionable Consumption Guidance & Verified Billing Information (`FR-08`, `FR-14`, `BR-11`, `EC-27`–`EC-35`, `EC-45`, `EC-46`, `G-06`, `G-08`)
+
+- **Slice ID:** 11
+- **Mode:** AFK (single slice; human review required before Slice 12; no interactive clarification; nothing silently resolved).
+- **Requirements / ADRs:** FR-08.1/8.2/8.3/8.4/8.5, FR-14.1/14.2/14.3/14.4; BR-11, BR-05, BR-06, BR-16; CON-08/10/07/03; EC-27/28/29/30/31/32/33/34/35/45/46; G-06, G-08; OQ-24 ratified ADR-009 (PRD open). ADR-001/002/003/004/005(no external)/006/007/008/**ADR-009 accepted**. **Guidance stateless no persistence; verified-only billing + disclosure; no invented provider facts; no universal coverage; no guaranteed bill/protected-status/recovery/savings; no external tariff service; forecasting independent; no scheduler; no new module/tech; PRD not rewritten; PRD OQs open; no NFR claimed.**
+- **Plan snapshot:** `docs/plans/plan-v11.md` (v11).
+- **Architecture:** Guidance owns nothing; Billing owns `billing_tariff`+provider; no DB in delivery; no rules in workflows; no cross-module internal; no reverse; no persistence for Guidance.
+- **Tests run (actual):**
+  - `python -m pytest -v` -> **PASS, 287 passed, 1 warning in ~13s** (Python 3.14.0, pytest 9.2.0). +18 slice-11. Warning = third-party StarletteDeprecationWarning (httpx2).
+  - `python -m pytest tests/slice_11 -v` -> **18 passed**.
+    - Guidance stateless no tables; FR-14 non-prescriptive; top entered appliances; no savings/avoidance/control/invented; no state change; no persistence; **EC-30 zero appliances general + disclose + prompt;** incomplete disclosed; not triggered; app-workflow; 
+    - FR-08/BR-11 no provider; unlisted; disclose; **verified applicable test-inserted provenance shows source+verified_at+scope;** requires provenance; no guaranteed bill/protected/recovery/savings; no universal; **no shipped invented; OQ-01/02/08/13 not claimed;** protected only if verified; 
+    - **EC-45 provider change clears old; old not applied new; history not rewritten;** forecasting independent; UI. Conformance PASS.
+  - Not run / not claimed: no NFR; no acceptance-test execution; no human usability test; no shipped verified provider tariff facts; nothing invented; PRD OQs open.
+- **Conflict / honesty flagged (not silently resolved):** checklist verified IESCO/LESCO shipped dataset vs PRD OQ-01/02/13 + OQ-08 open + no invented facts + ratified ADR-009; mechanism + honest unverified + test-inserted provenance; official source + team required.
+- **Next:** Slice 12 (human-authorized)."

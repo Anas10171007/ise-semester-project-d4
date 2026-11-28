@@ -165,7 +165,7 @@ Next Checkmark to Execute After Approval:
     - *Functional:* Add AC + Fan -> create scenario limiting AC to 2 hrs/day -> What-If forecast drops while Typical-Use forecast, actual readings, and normal warning states remain completely unchanged (`AC-02.2`, `AC-02.6`).
     - *Negative:* Delete all appliances -> meter-based forecast still runs with incomplete-appliance disclosure (`EC-24`); verify no wording implies automated appliance control or guaranteed savings.
 
-- [ ] **Slice 11: Actionable Consumption Guidance & Verified Billing Information (`FR-08`, `FR-14`, `BR-11`, `EC-27`–`EC-35`, `EC-45`, `EC-46`, `G-06`, `G-08`)**
+- [x] **Slice 11: Actionable Consumption Guidance & Verified Billing Information (`FR-08`, `FR-14`, `BR-11`, `EC-27`–`EC-35`, `EC-45`, `EC-46`, `G-06`, `G-08`)**
   - **Scope & Deliverables:**
     - Implement `Guidance Management` (`published-interface/` + `internal/` — stateless per `architecture.md`, owning no DB tables) to generate actionable, non-prescriptive consumption guidance whenever a threshold warning is triggered (`FR-14`, `EC-46`): highlights top energy-consuming entered appliances (or general conservation steps + prompt to enter current reading/appliances when data is insufficient per `EC-30`), without guaranteeing savings or assuming planned limits are followed (`FR-14.3`).
     - Implement `Billing Information` (`published-interface/` + `internal/`) with a local curated dataset of verified residential slab/tariff rules (including explicit verification date, source reference, and scope caveat) for a small set of explicitly verified Pakistani providers (e.g., IESCO & LESCO residential unprotected/protected slab reference notes), while marking unverified providers as unverified.

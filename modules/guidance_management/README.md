@@ -1,17 +1,11 @@
 # Guidance Management
 
-**Status:** Slice 01 scaffold — structure only; no domain logic implemented.
+**Status:** Slice 11 implemented (was scaffold).
 
 ## Responsibility (architecture.md §5, ADR-002)
 User-facing explanations and consumption guidance.
 
-## Boundary
-- Does **not** independently alter forecast confidence/status, readings, forecasts, or warning states.
-- Guidance must not guarantee savings/threshold avoidance, assume planned limits are followed, or imply appliance control.
-- Cross-module access only via `published-interface/interface.py`; `internal/` is private.
-
-## Persistence
-- **No persistence responsibility has been decided** (architecture.md §7); no owned tables are created; `initialize_schema` is a no-op.
-
-## Open questions preserved
-OQ-24 remains open in the PRD; no guidance content rules are invented.
+## Slice 11 implemented
+- `internal/guidance.py` + `published-interface/`. **STATELESS; owns NO DB tables; no persistence added** (no persistence approved; `initialize_schema` no-op; `OWNED_TABLES=()`). 
+- `generate_guidance(threshold_warning_triggered, appliances?, appliance_limitations?, ...)`: **FR-14 non-prescriptive guidance when threshold warning triggered (EC-46);** top energy-consuming **entered** appliances (not invented) OR general conservation + **prompt current reading/appliances when insufficient (EC-30);** disclose limitation; **no guaranteed savings/avoidance; no appliance control; planned not assumed followed; no real-time; no unverified billing;** EC-27/28/29. 
+- **does NOT independently change forecast confidence/status, readings, forecasts, warning states.** app-workflows `get_consumption_guidance`. OQ-24 working per ratified ADR-009; PRD open.

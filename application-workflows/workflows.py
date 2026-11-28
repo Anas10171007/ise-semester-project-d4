@@ -1066,6 +1066,56 @@ def get_typical_use_forecast(db_path: str | Path, *, cycle_id=None, meter_id=Non
         conn.close()
 
 
+# ---------------------------------------------------------------------------
+# Slice 11 — Actionable Consumption Guidance & Verified Billing Information
+# (FR-08, FR-14; BR-11; EC-27–EC-35, EC-45, EC-46; G-06, G-08; OQ-24 ratified)
+#
+# Guidance Management STATELESS; no DB; no persistence; no rules here;
+# cannot change confidence/status/warnings/readings/forecasts. Billing verified-
+# only + disclosure; no external service; no invented; no claims. Forecasting
+# independent of tariffs. Cross-module via published (ADR-006).
+# ---------------------------------------------------------------------------
+
+def _guidance_module():
+    return get_module_interface("guidance_management")
+
+
+def _billing_module():
+    return get_module_interface("billing_information")
+
+
+def get_consumption_guidance(db_path: str | Path, *, cycle_id: str | None = None) -> dict:
+    """FR-14 guidance when a threshold warning is triggered; app-workflows coordinates; no rules; no state change; no persistence."""
+
+    db_path = Path(db_path); initialize_application(db_path); conn = _connect(db_path)
+    try:
+        cid = cycle_id
+        if cid is None:
+            cyc = _baseline_module().get_active_cycle(conn); cid = cyc["cycle_id"] if cyc else None
+        triggered = False
+        if cid is not None:
+            triggered = not _threshold_module().are_all_armed(conn, cid)
+        appliances = _appliance_module().list_appliances(conn)
+        lims = _appliance_module().appliance_limitations(conn)
+        result = _guidance_module().generate_guidance(
+            threshold_warning_triggered=triggered, appliances=appliances, appliance_limitations=lims,
+            latest_reading_available=True, consumption_available=True,
+        )
+    finally:
+        conn.close()
+    return result
+
+
+def get_billing_explanation(db_path: str | Path, *, provider_id: str | None = None) -> dict:
+    """FR-08/BR-11 verified-only billing; disclosure; no claims; no invented; forecasting independent; no external."""
+
+    db_path = Path(db_path); initialize_application(db_path); conn = _connect(db_path)
+    try:
+        return _billing_module().get_billing_explanation(conn, provider_id=provider_id)
+    finally:
+        conn.close()
+
+
 def submit_reading_with_optional_image(
     db_path: str | Path,
     *,

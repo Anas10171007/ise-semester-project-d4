@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verified Billing Information — Slice 11</title><link rel="stylesheet" href="/static/styles.css"></head>
+<body><header><h1>Verified Billing Information</h1><p class="slice-status">Slice 11 — billing explanations only with verified applicable provider tariff + eligibility; disclose; no claims. No domain logic in this view.</p>
+<nav aria-label="Primary"><a href="/">Dashboard</a> · <a href="/settings">Provider</a></nav></header>
+<main id="main">
+<section aria-labelledby="provider-heading"><h2 id="provider-heading">Selected provider</h2>
+<p>{{ billing.provider_id or "none" }}. Provider listing != verified tariff. No universal coverage.</p></section>
+{% if billing.explanation_allowed %}
+<section aria-labelledby="verified-heading"><h2 id="verified-heading">Verified applicable tariff</h2>
+<p>{{ billing.disclosure }}</p>
+<p>Source: {{ billing.source_reference }}; verified at: {{ billing.verified_at }}; scope: {{ billing.scope_caveat }}.</p>
+<ul>{% for t in billing.verified_tariffs %}<li>{{ t.slab_label }} {{ t.slab_min_units }}–{{ t.slab_max_units }} {{ t.rate_amount }} {{ t.rate_unit }} {{ t.currency }}</li>{% endfor %}</ul>
+</section>
+{% else %}
+<section aria-labelledby="unverified-heading"><h2 id="unverified-heading">Billing information unverified / unavailable</h2>
+<p>{{ billing.disclosure }}</p></section>
+{% endif %}
+<section aria-labelledby="limits-heading"><h2 id="limits-heading">Limits</h2><ul>
+<li>No guaranteed bill amount, protected status, recovery period, savings, or financial outcome.</li>
+<li>No universal provider coverage; no provider facts invented; no external tariff service.</li>
+<li>No unverified protected-status / 6-month recovery claims.</li>
+<li>Forecasting continues independently when tariff data is unavailable (FR-08.3).</li>
+<li>Provider change clears old-provider verification (EC-45); re-check applicability.</li></ul></section>
+</main><footer><p>Slice 11.</p></footer></body></html>

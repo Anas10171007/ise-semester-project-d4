@@ -33,7 +33,7 @@ RESPONSIBILITY = (
     "missing/outdated/unverified; forecasting independent of tariffs."
 )
 
-OWNED_TABLES: tuple[str, ...] = (_repo.CATALOG_TABLE, _repo.PROFILE_TABLE)
+OWNED_TABLES: tuple[str, ...] = (_repo.CATALOG_TABLE, _repo.PROFILE_TABLE, _repo.TARIFF_TABLE)
 PERSISTENCE_STATUS = (
     "Slice 02: owns billing_provider_catalog + billing_provider_profile; "
     "provider selection only; no verified tariffs; verification cleared on change."
@@ -79,6 +79,26 @@ def clear_provider_verification(connection: sqlite3.Connection) -> None:
     """EC-45: clear any prior provider-specific tariff verification status."""
 
     _repo.clear_provider_verification(connection)
+
+
+def list_tariffs(connection: sqlite3.Connection, *, provider_id: str | None = None) -> list[dict]:
+    return _repo.list_tariffs(connection, provider_id=provider_id)
+
+
+def add_verified_tariff(connection: sqlite3.Connection, **fields) -> dict:
+    """Add verified applicable provider tariff WITH source_reference + verified_at; nothing invented."""
+
+    return _repo.add_verified_tariff(connection, **fields)
+
+
+def get_verified_tariffs(connection: sqlite3.Connection, *, provider_id: str) -> list[dict]:
+    return _repo.get_verified_tariffs(connection, provider_id=provider_id)
+
+
+def get_billing_explanation(connection: sqlite3.Connection, *, provider_id: str | None = None) -> dict:
+    """FR-08/BR-11 verified-only billing explanation + disclosure; no claims; no invented; forecasting independent."""
+
+    return _repo.get_billing_explanation(connection, provider_id=provider_id)
 
 
 def status() -> dict:

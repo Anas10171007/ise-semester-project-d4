@@ -404,6 +404,8 @@ def test_no_mandatory_threshold_or_full_threshold_crud_added_in_slice03(db_path)
             "threshold_config",  # Slice 09 Threshold Management owns threshold configuration
             # Slice 10:
             "appliance", "scenario", "scenario_result",
+            # Slice 11:
+            "billing_tariff",
             # (slice-03 snapshot assertion retained; repo now includes later slices)
         }
     finally:

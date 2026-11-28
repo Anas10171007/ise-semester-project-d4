@@ -375,6 +375,29 @@ async def create_scenario_route(request: Request) -> RedirectResponse:
     return RedirectResponse(url="/scenarios", status_code=303)
 
 
+# ---------------------------------------------------------------------------
+# Slice 11 — Consumption Guidance + Verified Billing Information (FR-08, FR-14)
+# Presentation ONLY; no domain rules; no DB; no computation; Guidance stateless;
+# billing verified-only + disclosure; no claims; no invented; no external.
+# ---------------------------------------------------------------------------
+
+@app.get("/guidance", response_class=HTMLResponse)
+def guidance_page(request: Request) -> HTMLResponse:
+    db = _db_path()
+    active = workflows.get_active_billing_cycle(db)
+    cycle_id = active["cycle"]["cycle_id"] if active else None
+    guidance = workflows.get_consumption_guidance(db, cycle_id=cycle_id)
+    return templates.TemplateResponse(request, "guidance.html", {"guidance": guidance})
+
+
+@app.get("/billing", response_class=HTMLResponse)
+def billing_page(request: Request) -> HTMLResponse:
+    db = _db_path()
+    settings = workflows.get_household_settings(db)
+    billing = workflows.get_billing_explanation(db)
+    return templates.TemplateResponse(request, "billing.html", {"settings": settings, "billing": billing})
+
+
 @app.post("/meter-replacement")
 async def declare_replacement_route(request: Request) -> RedirectResponse:
     """Proactive Declare Meter Replacement (EC-48), even when reading not lower. Separate baseline. No domain logic."""

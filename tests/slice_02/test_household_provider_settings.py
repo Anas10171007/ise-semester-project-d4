@@ -246,10 +246,11 @@ def test_no_verified_tariff_created_in_slice02(conn):
     assert v["tariff_verification_status"] == "unverified"
     assert v["tariff_verified"] is False
     assert v["tariff_source_reference"] is None
-    # no tariff/slab rules tables created by Billing Information in Slice 02
+    # no verified tariff rules CREATED in Slice 02 (structure added later; `billing_tariff` may exist in Slice 11 but no verified rows here)
     tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
-    assert not any("tariff" in t and t not in {"billing_provider_profile", "billing_provider_catalog"} for t in tables)
-    assert "billing_tariff" not in tables and "billing_tariff_rules" not in tables
+    if "billing_tariff" in tables:
+        assert conn.execute("SELECT COUNT(*) FROM billing_tariff").fetchone()[0] == 0  # no verified tariff facts
+    assert "billing_tariff_rules" not in tables
 
 
 # ---------- ownership isolation ----------
