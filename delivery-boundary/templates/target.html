@@ -6,22 +6,21 @@
 <header class="card">
   <h1>Monthly Consumption Target</h1>
   <p class="tagline">
-    Set a personal goal below 200 units and see how much of this cycle you have used.
-    It is separate from the 200-unit warning and never changes it.
+    Set a personal goal below 200 units. It is separate from the mandatory 200-unit warning and never changes it.
   </p>
 </header>
 
 <section class="notice" role="note">
-  <strong>How this works:</strong> Progress counts only readings you recorded this cycle, and your goal stays saved until you change it.
+  <strong>How this works:</strong> Progress counts only readings you recorded this cycle. Your goal stays saved until you change it.
 </section>
 
 <section class="card" aria-labelledby="set-heading">
   <h2 id="set-heading">Set your target</h2>
   <form method="post" action="/target">
     <div class="form-group">
-      <label for="monthly_target">Monthly target <em>(above 0, below 200, up to one decimal)</em></label>
+      <label for="monthly_target">Monthly target</label>
       <input type="text" id="monthly_target" name="monthly_target" value="{{ target if target is not none else '' }}" placeholder="e.g. 180.5">
-      <small class="note">This is not the mandatory 200-unit threshold and does not change any warning or forecast.</small>
+      <small class="note">Above 0, below 200, up to one decimal. This is not the mandatory 200-unit threshold.</small>
     </div>
     <button type="submit">Save target</button>
   </form>
@@ -36,14 +35,14 @@
   <h2 id="progress-heading">Target Progress — Recorded to Date</h2>
   {% if progress.no_recorded_consumption_yet %}
     <p class="metric"><strong>no recorded consumption yet</strong></p>
-    <p class="note">Target {{ progress.target }}. Nothing is invented and there is no alert.</p>
+    <p class="note">Target {{ progress.target }}. No alert — this is just your progress.</p>
   {% else %}
     <p class="metric"><strong>{{ progress.consumed_to_date }}</strong> / {{ progress.target }}</p>
-    <p><em>recorded to date</em> — actual usage, not a forecast.</p>
+    <p>Recorded to date — actual usage, not a forecast.</p>
     <p>Remaining: <strong>{{ progress.remaining }}</strong>; percentage used: <strong>{{ progress.percent_used }}%</strong></p>
     {% if progress.target_reached_or_exceeded %}<p><strong>Target reached or exceeded</strong>; remaining 0, with no alert.</p>{% endif %}
   {% endif %}
-  <p class="note">No target-based alerts and no real-time monitoring — this is just your progress so far.</p>
+  <p class="note">No alert — this is just your progress.</p>
 </section>
 {% else %}
 <section class="card" aria-labelledby="notarget-heading">

@@ -569,3 +569,14 @@ Append-only log. One entry per completed slice. Records slice ID, requirements, 
 - **Tests run (actual):** `python -m pytest -v` -> **365 passed, 0 failed, 1 warning** (third-party `StarletteDeprecationWarning` only) in ~20.0s.
 - **Functional check (actual):** on a clean DB the four built-in rows showed zero Remove buttons; after adding custom value 120 via the UI the page showed one Remove button and one custom row; posting `threshold_id` to `/thresholds/remove` returned 303 to `/thresholds` and the value 120 disappeared with zero Remove buttons left. Posting `threshold_id=mandatory-200` returned 400, confirming protected thresholds cannot be removed through the new UI.
 - **Not claimed / limitations:** no browser visual verification at 360px or 1280px after this change; no human usability test, NFR measurement or acceptance-test execution. PRD source remains not human/team-final-validated; OQ-01–OQ-24 and G-01–G-12 remain open.
+
+---
+
+## Target Page Wording Alignment (2026-11-28)
+
+- **Scope:** `delivery-boundary/templates/target.html` and this append-only log. No changes to `app.py`, `style.css`, modules, workflows, tests or spec/ADR/PRD files.
+- **Requirements / ADRs:** ADR-007 presentation-only composition; FR-17 monthly target kept distinct from the mandatory 200-unit threshold; NFR-02 plain-language usability. No requirement, OQ/G item or ADR changed; route URLs, HTTP methods and form `name` attributes unchanged.
+- **Changes:** aligned the header tagline, single-sentence "How this works" tip, target form hint, progress metric/note and final "No alert — this is just your progress" note with the supplied page specification. Retained the "not the mandatory 200-unit" distinction, the `monthly_target` input, both POST actions, the "No target set" state and the "no recorded consumption yet" state.
+- **Test-preserved strings verified in rendered HTML:** "No target set", "Recorded to Date", 90.25 / 180.5 / 50.0, "no alert", "not the mandatory 200-unit", `name="monthly_target"`, plus the new tagline/hint wording.
+- **Tests run (actual):** `python -m pytest -q` -> **365 passed, 1 warning** (third-party `StarletteDeprecationWarning` only) in ~19.2s.
+- **Not claimed / limitations:** no browser visual verification at 360px or 1280px, no human usability test, NFR measurement or acceptance-test execution. PRD source remains not human/team-final-validated; OQ-01–OQ-24 and G-01–G-12 remain open.
