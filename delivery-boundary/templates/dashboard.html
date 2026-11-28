@@ -23,7 +23,7 @@
   then review warnings and your monthly target before the next bill.
 </section>
 
-<section class="summary-grid" aria-label="Your household status">
+<section class="summary-grid status-grid" aria-label="Your household status">
   <article class="card status-card">
     <h2>Current Cycle Usage</h2>
     {% if usage.status == "available" %}
@@ -47,7 +47,7 @@
       <p><span class="badge">Confidence: Low</span></p>
       <p class="note">No estimate available yet.</p>
     {% endif %}
-    <p class="hint">Add more readings over the cycle to improve forecast confidence. Forecasts start at Low confidence and are estimates, not actual usage.</p>
+    <p class="hint">Add more readings over the cycle to improve forecast confidence. Low confidence never suppresses a warning, and estimates are not actual usage.</p>
     <a class="btn btn-secondary" href="/forecast">View Forecast Estimate</a>
   </article>
 

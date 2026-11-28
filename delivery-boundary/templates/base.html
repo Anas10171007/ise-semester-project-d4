@@ -11,21 +11,38 @@
   <a class="skip-link" href="#main">Skip to content</a>
 
   <nav class="navbar" aria-label="Primary">
-    <span class="navbar-brand">Household Electricity Consumption</span>
-    <div class="navbar-links">
-      <a href="/">Dashboard</a>
-      <a href="/readings">Readings</a>
-      <a href="/forecast">Forecast</a>
-      <a href="/thresholds">Thresholds</a>
-      <a href="/target">Target</a>
-      <a href="/scenarios">What-If</a>
-      <a href="/appliances">Appliances</a>
-      <a href="/guidance">Guidance</a>
-      <a href="/billing">Billing</a>
-      <a href="/cycles">Cycles</a>
-      <a href="/settings">Settings</a>
-      <a href="/reports/monthly">Report</a>
-      <a href="/export/history.csv">Export CSV</a>
+    <a class="brand" href="/" aria-label="ampCAP — Electricity Tracker home">
+      <svg class="brand-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+        <rect x="2" y="6" width="20" height="12" rx="6" fill="none" stroke="#14b8a6" stroke-width="2"/>
+        <path d="M12 2.5v3.5" fill="none" stroke="#14b8a6" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="16" cy="12" r="4" fill="#14b8a6"/>
+      </svg>
+      <span class="brand-text">
+        <strong class="brand-name">ampCAP</strong>
+        <small class="brand-sub">Electricity Tracker</small>
+      </span>
+    </a>
+
+    <div class="nav-main">
+      <a class="nav-link{% if request.url.path == '/' %} active{% endif %}" href="/">Dashboard</a>
+      <a class="nav-link{% if request.url.path == '/readings' %} active{% endif %}" href="/readings">Readings</a>
+      <a class="nav-link{% if request.url.path == '/forecast' %} active{% endif %}" href="/forecast">Forecast</a>
+      <a class="nav-link{% if request.url.path == '/thresholds' %} active{% endif %}" href="/thresholds">Thresholds</a>
+      <a class="nav-link{% if request.url.path == '/target' %} active{% endif %}" href="/target">Target</a>
+      <a class="nav-link{% if request.url.path == '/scenarios' %} active{% endif %}" href="/scenarios">What-If</a>
+
+      <details class="nav-more">
+        <summary>More ▾</summary>
+        <div class="nav-menu">
+          <a class="{% if request.url.path == '/appliances' %}active{% endif %}" href="/appliances">Appliances</a>
+          <a class="{% if request.url.path == '/guidance' %}active{% endif %}" href="/guidance">Guidance</a>
+          <a class="{% if request.url.path == '/billing' %}active{% endif %}" href="/billing">Billing &amp; Provider</a>
+          <a class="{% if request.url.path == '/cycles' %}active{% endif %}" href="/cycles">Billing Cycles</a>
+          <a class="{% if request.url.path == '/settings' %}active{% endif %}" href="/settings">Settings</a>
+          <a class="{% if request.url.path == '/reports/monthly' %}active{% endif %}" href="/reports/monthly">Monthly Report</a>
+          <a href="/export/history.csv">Export CSV</a>
+        </div>
+      </details>
     </div>
   </nav>
 

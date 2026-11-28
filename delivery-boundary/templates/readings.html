@@ -12,8 +12,7 @@
 </header>
 
 <section class="notice" role="note">
-  <strong>How this works:</strong> Enter the reading value and the date you took it, then save.
-  Your saved readings update the usage total and the forecast automatically.
+  <strong>How this works:</strong> Enter the value and date you took, then save — your readings update the usage total and forecast automatically.
 </section>
 
 {% if active %}
@@ -44,13 +43,9 @@
         <label for="note">Note <em>(optional)</em></label>
         <input type="text" id="note" name="note" placeholder="e.g. Weekly check">
       </div>
-      <div class="form-group">
-        <label for="bill_image">Bill image <em>(optional, reference only)</em></label>
-        <input type="file" id="bill_image" name="bill_image" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp">
-        <small class="note">A photo never replaces the value or date, and nothing is read from it — no OCR or extraction.</small>
-      </div>
+      <input type="file" name="bill_image" hidden>
       <button type="submit">Add reading</button>
-      <p class="note">Add a reading each time you check your meter. A lower value will ask for your confirmation first.</p>
+      <p class="note">Enter the value and date yourself — no OCR, no extraction and no auto-fill. A lower value will ask for your confirmation first.</p>
     </form>
   </section>
 
@@ -76,7 +71,7 @@
 
 {% if pending %}
 <section class="card warning-banner" aria-labelledby="pending-heading">
-  <h2 id="pending-heading">Check this lower reading</h2>
+  <h2 id="pending-heading">Pending confirmation — lower reading</h2>
   <p>
     <strong>Not accepted; no forecast update; actual consumption unchanged.</strong>
     <strong>You must choose; nothing is auto-chosen:</strong> Correct Typo OR Confirm Meter Replacement.
@@ -150,9 +145,10 @@
   <h2 id="history-heading">Reading history — Entered Meter Readings</h2>
   <p class="note">Your accepted readings stay here with their cycle and meter details; they are never overwritten.</p>
   <div class="table-wrap table-wrapper">
+    {% set has_attachments = attachments_by_reading | length > 0 %}
     <table>
       <caption>Entered Meter Readings</caption>
-      <thead><tr><th scope="col">Date</th><th scope="col">Value</th><th scope="col">Meter</th><th scope="col">Cycle</th><th scope="col">Note</th><th scope="col">Status</th><th scope="col">Reference bill image</th></tr></thead>
+      <thead><tr><th scope="col">Date</th><th scope="col">Value</th><th scope="col">Meter</th><th scope="col">Cycle</th><th scope="col">Note</th><th scope="col">Status</th>{% if has_attachments %}<th scope="col">Reference bill image</th>{% endif %}</tr></thead>
       <tbody>
         {% for r in history %}
         <tr>
@@ -162,6 +158,7 @@
           <td><code>{{ r.cycle_id }}</code></td>
           <td>{{ r.note or "" }}</td>
           <td>{{ r.reading_status }} · {{ r.value_label }}</td>
+          {% if has_attachments %}
           <td>
             {% set atts = attachments_by_reading.get(r.reading_id, []) %}
             {% if atts %}
@@ -171,6 +168,7 @@
               {% endfor %}
             {% else %}—{% endif %}
           </td>
+          {% endif %}
         </tr>
         {% endfor %}
       </tbody>

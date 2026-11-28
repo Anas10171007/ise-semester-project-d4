@@ -99,6 +99,8 @@ code {
 
 .summary-grid > .card { margin-bottom: 0; }
 
+.status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
 .status-card {
   display: flex;
   flex-direction: column;
@@ -109,56 +111,111 @@ code {
 .export-grid {
   display: grid;
   gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-/* ---------- Compact top navigation ---------- */
+/* ---------- ampCAP brand header and navigation ---------- */
 
 .navbar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: .4rem;
-  min-height: 42px;
-  padding: .5rem 1rem;
-  background: var(--field-bg);
-  border-bottom: 1px solid var(--card);
+  gap: 1rem;
+  min-height: 56px;
+  padding: .45rem 1rem;
+  background: #0f172a;
+  border-bottom: 1px solid #1e293b;
 }
 
-.navbar-brand {
-  flex: 1 1 100%;
-  padding: .25rem .25rem;
-  font-weight: 700;
-  color: var(--ink);
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  flex: 0 0 auto;
+  text-decoration: none;
 }
 
-.navbar-links {
+.brand-icon { flex: 0 0 auto; }
+
+.brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+.brand-name { color: var(--ink); font-size: 1.1rem; font-weight: 800; letter-spacing: -.02em; }
+.brand-sub { color: var(--muted); font-size: .7rem; }
+
+.nav-main {
   display: flex;
   flex-wrap: wrap;
-  gap: .35rem;
-  width: 100%;
+  align-items: center;
+  gap: .15rem;
+  margin-left: auto;
 }
 
-.navbar a {
+.nav-link,
+.nav-more > summary {
   display: inline-flex;
   align-items: center;
   min-height: 42px;
-  padding: .4rem .85rem;
+  padding: .4rem .75rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: #cbd5e1;
+  font-size: .9rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.nav-more > summary { list-style: none; }
+.nav-more > summary::-webkit-details-marker { display: none; }
+
+.nav-link:hover,
+.nav-link:focus-visible,
+.nav-more > summary:hover,
+.nav-more[open] > summary {
+  background: var(--tip-tint);
+  border-color: rgba(45, 212, 191, .45);
+  color: #5eead4;
+}
+
+.nav-link.active {
+  background: var(--tip-tint);
+  border-color: var(--accent);
+  color: #5eead4;
+}
+
+.nav-more { position: relative; }
+
+.nav-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + .35rem);
+  z-index: 20;
+  min-width: 13rem;
+  padding: .35rem;
+  display: flex;
+  flex-direction: column;
+  gap: .1rem;
   background: var(--card);
   border: 1px solid var(--card-border);
-  border-radius: 999px;
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .45);
+}
+
+.nav-menu a {
+  display: block;
+  padding: .45rem .6rem;
+  border-radius: 8px;
   color: #cbd5e1;
   font-size: .9rem;
   text-decoration: none;
   white-space: nowrap;
 }
 
-.navbar a:hover,
-.navbar a:focus-visible {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
-  color: var(--accent-ink);
-  font-weight: 700;
+.nav-menu a:hover,
+.nav-menu a:focus-visible,
+.nav-menu a.active {
+  background: var(--tip-tint);
+  color: #5eead4;
 }
 
 /* ---------- Buttons ---------- */
@@ -390,9 +447,12 @@ footer p { margin: .35rem 0; }
 
 @media (max-width: 30rem) {
   .container { padding: 1rem .75rem 1.5rem; }
-  .navbar { padding: .5rem .75rem; }
-  .navbar-links { gap: .3rem; }
-  .navbar a { padding: .35rem .7rem; font-size: .85rem; }
+  .navbar { flex-wrap: wrap; gap: .35rem .5rem; padding: .5rem .75rem; }
+  .brand { flex: 1 1 100%; }
+  .nav-main { flex-wrap: wrap; width: 100%; margin-left: 0; }
+  .nav-link, .nav-more > summary { min-height: 38px; padding: .3rem .6rem; font-size: .82rem; }
+  .nav-menu { position: static; width: 100%; min-width: 0; margin-top: .25rem; box-shadow: none; }
+  .status-grid, .export-grid { grid-template-columns: 1fr; }
   .quick-actions .btn,
   .status-card .btn { width: 100%; }
   .metric { font-size: 1.4rem; }
@@ -400,8 +460,8 @@ footer p { margin: .35rem 0; }
 }
 
 @media (min-width: 60rem) {
-  .navbar-brand { flex: 0 0 auto; margin-right: .75rem; }
-  .navbar-links { width: auto; margin-left: auto; }
+  .navbar { flex-wrap: nowrap; }
+  .nav-main { flex-wrap: nowrap; margin-left: auto; }
 }
 
 /* ---------- Printing (light paper, controls hidden) ---------- */
