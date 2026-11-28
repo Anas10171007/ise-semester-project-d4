@@ -13,9 +13,9 @@
   <nav class="navbar" aria-label="Primary">
     <a class="brand" href="/" aria-label="ampCAP — Electricity Tracker home">
       <svg class="brand-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-        <rect x="2" y="6" width="20" height="12" rx="6" fill="none" stroke="#14b8a6" stroke-width="2"/>
-        <path d="M12 2.5v3.5" fill="none" stroke="#14b8a6" stroke-width="2" stroke-linecap="round"/>
-        <circle cx="16" cy="12" r="4" fill="#14b8a6"/>
+        <rect x="2" y="6" width="20" height="12" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M12 2.5v3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="16" cy="12" r="4" fill="currentColor"/>
       </svg>
       <span class="brand-text">
         <strong class="brand-name">ampCAP</strong>
@@ -43,11 +43,21 @@
           <a href="/export/history.csv">Export CSV</a>
         </div>
       </details>
+
+      <a class="nav-help" href="#">Help</a>
     </div>
   </nav>
 
   <main id="main" class="container">
     {% block content %}{% endblock %}
   </main>
+
+  {% block footer %}
+  <footer class="app-footer">
+    <span class="footer-brand">ampCAP v1.0.0</span>
+    <span class="footer-center">Manual readings · Estimates, not actuals · In-app warnings only.</span>
+    <span class="footer-links"><a href="#">Help</a> · <a href="#">Terms</a> · <a href="#">Privacy</a></span>
+  </footer>
+  {% endblock %}
 </body>
 </html>
