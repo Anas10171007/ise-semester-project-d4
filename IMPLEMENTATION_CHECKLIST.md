@@ -218,7 +218,7 @@ Next Checkmark to Execute After Approval:
   - **Quality Gate Checks:**
     - *Functional & Architecture (Gates 3–5):* 100% of `pytest` unit, integration, and architecture-conformance tests pass; `NFR-01`–`NFR-04` results are measured and logged without unverified claims.
 
-- [ ] **Slice 16: Demo Data Seeder, Final `README.md` & Deliverable 4 Submission Package (`Stage 5`, `CCP Analysis`, `Evidence Logs`)**
+- [x] **Slice 16: Demo Data Seeder, Final `README.md` & Deliverable 4 Submission Package (`Stage 5`, `CCP Analysis`, `Evidence Logs`)**
   - **Scope & Deliverables:**
     - Create a one-command demo seeder (`python scripts/seed_demo.py`) that populates realistic Pakistani household electricity data showcasing all demo flows: completed Cycle 1, active Cycle 2, meter replacement history, triggered 200-unit mandatory warning + custom thresholds, what-if AC reduction scenario, monthly consumption target progress, verified vs. unverified provider disclosure, CSV export, and printable monthly report.
     - Finalize `README.md` with clear local setup, run, test, and demo walkthrough instructions.

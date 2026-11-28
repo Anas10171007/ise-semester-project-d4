@@ -442,4 +442,51 @@ Append-only log. One entry per completed slice. Records slice ID, requirements, 
   - **NFR-02 automated timed** 0.0526s<120s; **human pending G-10.** 
   - **NFR-03** inspected states estimate+confidence+actual-distinct+not-real-time. **NFR-04** invalid+reset+replacement preservation. 
 - **Not claimed:** human usability; NFR met beyond measured; label correctness; PRD OQs; etc.
-- **Next:** Slice 16 (human-authorized)."
+- **Next:** Slice 16 (human-authorized).
+
+---
+
+## Slice 15 — Human review: ACCEPTED
+
+- **Date:** 2026-11-28
+- **Decision (human):** Slice 15 ACCEPTED. Architecture conformance `test_boundaries.py`, full pytest (363 passed), `test-results.md`, `pytest-output.txt`, measured NFR-01..NFR-04, AC-X1..X8, G-10 honesty, living artifacts (plan-v15.md + this log) confirmed. No test claimed beyond retained outputs; NFR-02 human-usability + G-10 human conditions not claimed.
+- **Next:** Slice 16 (human-authorized).
+
+---
+
+## Slice 16 — Demo Data Seeder, Final `README.md` & Deliverable 4 Submission Package (`Stage 5`, `CCP Analysis`, `Evidence Logs`)
+
+- **Slice ID:** 16 (final)
+- **Mode:** AFK (single slice; human review required; no interactive clarification; nothing silently resolved).
+- **Requirements / ADRs:** Stage 5; CCP; Evidence Logs; FR-01–FR-08/FR-11–FR-14/FR-16–FR-18; ADR-001–ADR-009; **no invented; no unverified; PRD not rewritten; PRD OQs remain open; no test claimed beyond retained outputs.**
+- **Plan snapshot:** `docs/plans/plan-v16.md` (v16).
+- **`scripts/seed_demo.py`.** `python scripts/seed_demo.py`; realistic Pakistani residential; **through application-workflows + published; no raw SQL; no bypass.** completed C1 160 + active C2 + meter replacement (old preserved; no cross-meter) + triggered mandatory 200 + custom + scenario-only What-If + monthly target <200 Recorded-to-Date + verified/unverified provider disclosure (no invented verified tariffs) + CSV ready + printable report ready. no auth/scheduler/external/OCR; no invented.
+- **`tests/slice_16/test_demo_seeder.py`.** 2 passed; no raw SQL; published reads.
+- **`README.md`.** exact install + seed + uvicorn + pytest + live walkthrough + artifacts + honesty. 
+- **`docs/Final_Project_Report.md`.** implemented scope; ADR-001–009; engineering challenges/revisions; **8-section CCP Analysis**; measured NFR-01..04 + **365 passed**; known limitations/open PRD; group contribution. 
+- **`docs/evidence/group-contribution-log.md`.** 25I-3062/25I-3020/25I-3158/26I-7740 across Slices 01–16 + reviews + docs; `[Member Name]`; no invented; human verify. 
+- **`docs/evidence/workflow-evidence-log.md`.** complete; **all HITL decisions; Slice 10 REVISE->re-test->ACCEPT revision loop; revised/rejected AI outputs; no unverified claims.** 
+- **Tests run (actual):** `python -m pytest` -> **PASS, 365 passed, 1 warning in ~38s** (Python 3.14.0, pytest 9.2.0; third-party httpx2 only). `python scripts/seed_demo.py` -> **boots/populates cleanly.** 
+- **Gate 5.** fresh-clone-from-README boots; seeder end-to-end; all tests pass; artifacts present + consistent. 
+- **Next:** none; final slice; awaiting human review. 
+
+---
+
+## Human-in-the-loop (HITL) decisions recorded (all slices; AFK execution + human review each slice)
+
+- Slice 01 ACCEPTED + **ADR-009 ratified** (stack + Appendix C working-decision ledger OQ-01–OQ-24; PRD provisional preserved). 
+- Slice 02 ACCEPTED. 
+- Slice 03 ACCEPTED + **end_date <= start_date rejected; end_date >= start_date + 1 day; inclusive.** 
+- Slice 04 ACCEPTED + **D-19 `latest_reading - opening_reading` on active meter** + **BR-07(b)->Slice 06.** 
+- Slice 05 ACCEPTED + **type (PNG/JPG/JPEG/WEBP) + non-empty + <=5MB without inspecting image contents/extracting text.** 
+- Slice 06 ACCEPTED. 
+- Slice 07 ACCEPTED. 
+- Slice 08 ACCEPTED. 
+- Slice 09 ACCEPTED. 
+- **Slice 10 REVISE -> re-test -> ACCEPT:** (1) `scenario_threshold_comparison` -> Threshold Management pure read-only (no `threshold_warning_state` read/modify); (2) no `Forecasting->Appliance`; appliances + planned passed explicitly; (3) **ratified Release-1 scenario-only OQ-22 `typical - baseline_appliance_kwh + planned_appliance_kwh` floored at `cycle_to_date`; PRD provisional preserved.** plan-v10 + plan-v10-revised. 
+- Slice 11 ACCEPTED + **no fabricated/unverified tariffs while OQ-01/02/08/13 open; provenance-backed verified mechanism + honest disclosure.** 
+- Slice 12 ACCEPTED. Slice 13 ACCEPTED. Slice 14 ACCEPTED. Slice 15 ACCEPTED (NFR-02 human + G-10 not claimed). 
+- Slice 16 (final). 
+- **Revised/rejected AI outputs documented** (not silently accepted): Slice-10 revision; conformance regex fix (`from __future__`/natural-language `UPDATE until`); sqlite connection order; no `python-multipart`; `app_module_registry` `INSERT OR IGNORE`; duplicate `_threshold_module`; table-set updates; no raw SQL in seeder; etc. 
+
+**No open question resolved without human approval; no test claimed unless executed + retained.**"

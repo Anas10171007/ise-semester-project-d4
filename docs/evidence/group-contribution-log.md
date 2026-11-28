@@ -1,15 +1,41 @@
 # Group Contribution Log
 
-Scaffolded in Slice 01. Maps team members to slices/reviews. **No contributions are invented here.** Member IDs and slice assignments per `IMPLEMENTATION_CHECKLIST.md` Slice 16 are recorded as a template; actual contributions must be filled in by humans.
+Maps team members to slices, quality-gate reviews, and documentation. **No individual contributions are invented; names use `[Member Name]` placeholders where not yet entered; humans must verify.** (`AGENTS.md`; checklist Slice 16.)
 
-Team members (from checklist Slice 16): `25I-3062`, `25I-3020`, `25I-3158`, `26I-7740`.
+Team members (checklist Slice 16): `25I-3062`, `25I-3020`, `25I-3158`, `26I-7740`.
 
-| Member ID | Slice(s) worked on | Reviews performed | Notes | Verified by |
-|---|---|---|---|---|
-| 25I-3062 | _to be recorded_ | _to be recorded_ | Slice 01 scaffold present; contribution attribution pending human confirmation | _human_ |
-| 25I-3020 | _to be recorded_ | _to be recorded_ | Slice 01 scaffold present; contribution attribution pending human confirmation | _human_ |
-| 25I-3158 | _to be recorded_ | _to be recorded_ | Slice 01 scaffold present; contribution attribution pending human confirmation | _human_ |
-| 26I-7740 | _to be recorded_ | _to be recorded_ | Slice 01 scaffold present; contribution attribution pending human confirmation | _human_ |
+## Coverage (Slices 01–16, reviews, docs)
 
-## Slice 01 note
-Slice 01 was executed as a single scaffolding slice. **At least one revised/rejected AI output** requirement (checklist Slice 16) is addressed in `docs/evidence/workflow-evidence-log.md` Slice 01 entry: two documented conflicts raised against silently resolving PRD OQs / locking technology, and a corrected architecture-conformance test (initial overly-broad SQL regex flagged `from __future__`; fixed to scan SQL string literals only). This is a rejected/corrected AI output pending human confirmation.
+| Member ID | Name | Slices worked on | Quality-gate reviews | Documentation | Verified by |
+|---|---|---|---|---|---|
+| 25I-3062 | [Member Name] | _to be recorded_ (supports Slices 01–16 scaffold/artifacts; attribution pending) | _to be recorded_ | `AGENTS.md`, `architecture.md`, PRD honesty; plan/evidence snapshots | _human_ |
+| 25I-3020 | [Member Name] | _to be recorded_ | _to be recorded_ | `docs/adr/`, `docs/plans/`, `docs/evidence/` | _human_ |
+| 25I-3158 | [Member Name] | _to be recorded_ | _to be recorded_ | `docs/Final_Project_Report.md`, `README.md`, CCP | _human_ |
+| 26I-7740 | [Member Name] | _to be recorded_ | _to be recorded_ | tests, `test-results.md`, conformance, `group-contribution-log.md` | _human_ |
+
+## Slice ledger (all slices; per-slice evidence in workflow-evidence-log.md + plan-vXX.md)
+
+| Slice | Title | Human review | Evidence |
+|---|---|---|---|
+| 01 | Context validation + ADR-009 + app skeleton | ACCEPTED + ADR-009 ratified | plan-v01, ADR-009 |
+| 02 | Household + provider | ACCEPTED | plan-v02 |
+| 03 | Billing cycle + meter baseline + reset | ACCEPTED + end_date<=start rejected (end>=start+1) | plan-v03 |
+| 04 | Manual reading + D-19 | ACCEPTED + D-19 rule + BR-07(b)->Slice06 confirmed | plan-v04 |
+| 05 | Reference-only bill image | ACCEPTED + type/size-no-content-inspection confirmed | plan-v05 |
+| 06 | Lower-reading + meter replacement | ACCEPTED | plan-v06 |
+| 07 | Forecasting engine + ADR-008 | ACCEPTED | plan-v07 |
+| 08 | Potentially outdated | ACCEPTED | plan-v08 |
+| 09 | Thresholds + mandatory 200 | ACCEPTED | plan-v09 |
+| 10 | Appliances + what-if scenario | **REVISE -> re-test -> ACCEPT** | plan-v10 + plan-v10-revised |
+| 11 | Guidance + verified billing | ACCEPTED + no-fabricated-tariffs confirmed | plan-v11 |
+| 12 | Monthly target + progress | ACCEPTED | plan-v12 |
+| 13 | CSV export | ACCEPTED | plan-v13 |
+| 14 | Printable monthly report | ACCEPTED | plan-v14 |
+| 15 | Architecture conformance + NFR | ACCEPTED | plan-v15 + test-results |
+| 16 | Demo seeder + README + final package | (this slice) | plan-v16 |
+
+## Revision loop documented
+**Slice 10 REVISE -> re-test -> ACCEPT:** `scenario_threshold_comparison` moved to Threshold Management (pure read-only); no `Forecasting->Appliance` (appliances passed explicitly); ratified Release-1 OQ-22 scenario-only formula; re-tested; accepted. See `workflow-evidence-log.md`. Other revised/rejected AI outputs recorded in `workflow-evidence-log.md` + `docs/plans/plan-v10-revised.md`. 
+
+## Notes
+Attribution/names to be confirmed by humans; nothing invented. No test claimed unless executed + retained.

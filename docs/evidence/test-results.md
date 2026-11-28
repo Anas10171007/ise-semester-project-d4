@@ -3,7 +3,7 @@
 **Date:** 2026-11-28. **Environment:** Python 3.14.0, pytest 9.2.0, FastAPI app; Windows. **No test is claimed unless actually executed; outputs retained.** (AGENTS.md.)
 
 ## Full suite (actual)
-- `python -m pytest` → **363 passed, 1 warning in ~16s.** The single warning is third-party `StarletteDeprecationWarning` re `httpx2` from `fastapi.testclient`, not project code. 
+- `python -m pytest` → **365 passed, 1 warning.** The single warning is third-party `StarletteDeprecationWarning` re `httpx2` from `fastapi.testclient`, not project code. 
 - `python -m pytest -v` verbose output retained: `docs/evidence/pytest-output.txt`. 
 - Consolidated coverage across **Slices 02–14** + **Slice 01** + **architecture-conformance** + **NFR**: functional + negative + **Equivalence Partitioning / Boundary Value Analysis** per slice. 
 - `python -m pytest tests/architecture-conformance` → **15 passed.** 
