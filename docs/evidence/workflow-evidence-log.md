@@ -415,4 +415,31 @@ Append-only log. One entry per completed slice. Records slice ID, requirements, 
   - `python -m pytest tests/slice_14 -v` -> **10 passed**. delta -65; not available; report 95 to-date + -65 + forecast separate + confidence + generated + to-date + dates; no current; **AC-18.4 zero DB writes**; first cycle not available + still generated; print-ready + `window.print()` + no PDF; conformance PASS.
   - Real uvicorn boot + httpx + sqlite3 (clean DB; C1 160 + C2 95 + forecast): `SERVER_READY=True`, `REPORT_200=True`, `PRINT_READY=True`, `CYCLE_DATES=True`, `ACTUAL_95_TODATE=True`, `MINUS65=True`, `FORECAST_ESTIMATE=True`, `NO_PDF=True`, `ZERO_DB_WRITES=True`, `ROOT_200=True`. PASS.
 - **Not run / not claimed:** no NFR; no acceptance-test execution; no human usability test; G-15 not claimed closed beyond slice; nothing invented; PRD OQs open.
-- **Next:** Slice 15 (human-authorized)."
+- **Next:** Slice 15 (human-authorized).
+
+---
+
+## Slice 14 — Human review: ACCEPTED
+
+- **Date:** 2026-11-28
+- **Decision (human):** Slice 14 ACCEPTED. On-demand printable monthly report, FR-18, D-23/D-24/D-25/D-26/D-27/D-30, Reading-owned cycle-to-cycle actual delta, current forecast estimate at generation, actual-vs-forecast distinct, `not available`, zero DB writes, print-ready `window.print`, no PDF, UI, tests, living artifacts (plan-v14.md + this log) confirmed. No open question resolved; no test claimed beyond retained outputs.
+- **Next:** Slice 15 (human-authorized).
+
+---
+
+## Slice 15 — Architecture Conformance, Quality Gate Test Suite & NFR Verification (`NFR-01`–`NFR-04`, `AC-X1`–`AC-X8`, `G-10`)
+
+- **Slice ID:** 15
+- **Mode:** AFK (single slice; human review required before Slice 16; no interactive clarification; nothing silently resolved).
+- **Requirements / ADRs:** NFR-01, NFR-02, NFR-03, NFR-04; AC-X1..AC-X8; G-10; ADR-001..ADR-009. **No NFR claimed unless measured + outputs retained; no unverified human-usability claim; no invented.**
+- **Plan snapshot:** `docs/plans/plan-v15.md` (v15).
+- **Architecture conformance:** `tests/architecture-conformance/test_boundaries.py` + `test_module_structure.py`. proves zero cross-module `internal/`; zero Reading in Baseline; zero DB + zero domain rules in delivery + app-workflows; zero forbidden libs (OCR/scheduler/email/SMS/smart-meter). **15 passed.**
+- **Tests run (actual):**
+  - `python -m pytest` -> **PASS, 363 passed, 1 warning in ~16s** (Python 3.14.0, pytest 9.2.0; third-party httpx2 only). 
+  - `python -m pytest -v` retained `docs/evidence/pytest-output.txt`. **`docs/evidence/test-results.md`.** 
+  - `python -m pytest tests/architecture-conformance` -> **15 passed.** `python -m pytest tests/nfr` -> **5 passed.** consolidated functional+negative+EP/BVA Slices 02–14 + Slice 01. 
+  - **NFR-01 MEASURED:** 20 round-trips total 0.3535s max 0.0208s min 0.0155s **95%<5.0s True.** 
+  - **NFR-02 automated timed** 0.0526s<120s; **human pending G-10.** 
+  - **NFR-03** inspected states estimate+confidence+actual-distinct+not-real-time. **NFR-04** invalid+reset+replacement preservation. 
+- **Not claimed:** human usability; NFR met beyond measured; label correctness; PRD OQs; etc.
+- **Next:** Slice 16 (human-authorized)."

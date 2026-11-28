@@ -210,7 +210,7 @@ Next Checkmark to Execute After Approval:
 
 ### Phase 6: Stage 5 Verification, Architecture Conformance & Final Deliverable Packaging
 
-- [ ] **Slice 15: Architecture Conformance, Quality Gate Test Suite & NFR Verification (`NFR-01`–`NFR-04`, `AC-X1`–`AC-X8`, `G-10`)**
+- [x] **Slice 15: Architecture Conformance, Quality Gate Test Suite & NFR Verification (`NFR-01`–`NFR-04`, `AC-X1`–`AC-X8`, `G-10`)**
   - **Scope & Deliverables:**
     - Implement automated AST/import architecture-conformance tests in `tests/architecture-conformance/test_boundaries.py` proving: (1) zero cross-module `internal/` imports, (2) zero imports from `Reading Management` inside `Baseline Management`, (3) zero DB access or domain rules in `delivery-boundary/` and `application-workflows/`, and (4) zero forbidden libraries (OCR, schedulers, email/SMS).
     - Consolidate and run the full `pytest` suite covering functional, negative, and EP/BVA cases across Slices 02–14, recording exact pass/fail evidence in `docs/evidence/test-results.md`.
