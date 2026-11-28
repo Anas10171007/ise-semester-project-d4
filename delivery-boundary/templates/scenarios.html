@@ -1,42 +1,67 @@
-<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>What-If Scenario Simulator — Slice 10</title><link rel="stylesheet" href="/static/styles.css"></head>
-<body>
-<header><h1>What-If Scenario Simulator</h1><p class="slice-status">Slice 10 — Typical-Use vs What-If scenario side-by-side; scenario-only; no appliance control; no guaranteed savings. No domain logic in this view.</p>
-<nav aria-label="Primary"><a href="/">Dashboard</a> · <a href="/appliances">Appliances</a> · <a href="/forecast">Typical Forecast</a></nav></header>
-<main id="main">
-  <div class="compare">
-    <section aria-labelledby="typical-heading" class="typical-use"><h2 id="typical-heading">Typical-Use Forecast</h2>
-      {% if typical.status == "available" %}<p class="big"><strong>{{ typical.end_of_cycle_forecast }}</strong> units <em>(forecast estimate; not actual)</em></p><p>Confidence {{ typical.confidence }}; not guaranteed; unchanged by scenario.</p>
-      {% else %}<p><strong>unavailable</strong> — {{ typical.reason }}. No number invented.</p>{% endif %}
-    </section>
-    <section aria-labelledby="scenario-heading" class="what-if"><h2 id="scenario-heading">What-If Scenario Forecast</h2>
-      <p class="note">Scenario-only; separate; not actual; not assumed followed; no appliance control; no guaranteed savings; normal forecast + warnings unchanged. Scenario-only threshold comparison separate.</p>
-    </section>
-  </div>
+{% extends "base.html" %}
 
-  <section aria-labelledby="create-heading"><h2 id="create-heading">Create what-if scenario</h2>
-    <form method="post" action="/scenarios">
-      <label>Scenario name <input type="text" name="name" value="Reduce AC"></label>
-      <label>Appliance <select name="appliance_id"><option value="">—</option>{% for a in appliances %}<option value="{{ a.appliance_id }}">{{ a.name }}</option>{% endfor %}</select></label>
-      <label>Planned daily hours <em>(e.g. 2 hrs/day)</em> <input type="text" name="planned_daily_hours" placeholder="2"></label>
-      <button type="submit">Create scenario</button>
-    </form>
-    <p class="note">Planned usage limits affect ONLY the what-if forecast; not assumed followed; no appliance control; no invented appliance values (incomplete disclosed); no guaranteed savings (BR-16, CON-07, FR-02.4).</p>
-  </section>
+{% block title %}What-If Scenario Simulator — Household Electricity Consumption{% endblock %}
 
-  {% if scenarios %}
-  <section aria-labelledby="saved-heading"><h2 id="saved-heading">Saved scenarios</h2>
-    <ul>{% for s in scenarios %}<li><code>{{ s.scenario_id }}</code> {{ s.name }} — limits: {{ s.planned_limits | length }}</li>{% endfor %}</ul>
-  </section>
-  {% endif %}
-  {% if limitations %}<section aria-labelledby="limits-heading"><h2 id="limits-heading">Incomplete appliance data</h2><ul>{% for l in limitations %}<li>{{ l.name }} — disclosed, not invented.</li>{% endfor %}</ul></section>{% endif %}
+{% block content %}
+<header class="card">
+  <h1>What-If Scenarios</h1>
+  <p class="tagline">
+    Try a change in appliance use without touching your real readings or warnings.
+  </p>
+</header>
 
-  <section aria-labelledby="notices-heading"><h2 id="notices-heading">Constraints</h2>
-    <ul><li>Typical-Use + What-If distinct; actual readings not mixed; scenario results separate from normal warnings (BR-16).</li>
-    <li>Scenario-only threshold comparison does not change normal warning states; no independent scenario alerts (OQ-21 working).</li>
-    <li>No appliance control; no planned-limit-assumed-followed; no guaranteed savings; no real-time; in-app only.</li></ul>
+<section class="notice" role="note">
+  <strong>How this works:</strong> Compare the typical-use estimate with a what-if scenario you create here.
+</section>
+
+<div class="summary-grid">
+  <section class="card typical-use" aria-labelledby="typical-heading">
+    <h2 id="typical-heading">Typical-Use Forecast</h2>
+    {% if typical.status == "available" %}
+      <p class="metric"><strong>{{ typical.end_of_cycle_forecast }}</strong> units</p>
+      <p><span class="badge">Confidence: {{ typical.confidence }}</span></p>
+      <p class="note">An estimate, not actual usage; unchanged by scenarios.</p>
+    {% else %}
+      <p><strong>unavailable</strong> — {{ typical.reason }}. No number is invented.</p>
+    {% endif %}
   </section>
-</main>
-<footer><p>Slice 10. No domain logic in UI; Scenario->Forecasting via application-workflows.</p></footer></body></html>
+  <section class="card what-if" aria-labelledby="scenario-heading">
+    <h2 id="scenario-heading">What-If Scenario Forecast</h2>
+    <p>Scenario-only and separate: not actual usage, not assumed followed, no appliance control and no guaranteed savings. Your normal forecast and warnings do not change.</p>
+  </section>
+</div>
+
+<section class="card" aria-labelledby="create-heading">
+  <h2 id="create-heading">Create a what-if scenario</h2>
+  <form method="post" action="/scenarios">
+    <div class="form-group">
+      <label for="scenario_name">Scenario name</label>
+      <input type="text" id="scenario_name" name="name" value="Reduce AC" placeholder="e.g. Reduce AC">
+    </div>
+    <div class="form-group">
+      <label for="appliance_id">Appliance</label>
+      <select id="appliance_id" name="appliance_id"><option value="">—</option>{% for a in appliances %}<option value="{{ a.appliance_id }}">{{ a.name }}</option>{% endfor %}</select>
+    </div>
+    <div class="form-group">
+      <label for="planned_daily_hours">Planned daily hours <em>(for example, 2 hours a day)</em></label>
+      <input type="text" id="planned_daily_hours" name="planned_daily_hours" placeholder="2">
+    </div>
+    <button type="submit">Create scenario</button>
+    <p class="note">Planned hours only explore a possibility; nothing is controlled or promised.</p>
+  </form>
+</section>
+
+{% if scenarios %}
+<section class="card" aria-labelledby="saved-heading">
+  <h2 id="saved-heading">Saved scenarios</h2>
+  <ul>{% for s in scenarios %}<li><code>{{ s.scenario_id }}</code> {{ s.name }} — limits: {{ s.planned_limits | length }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% if limitations %}
+<section class="card" aria-labelledby="limits-heading">
+  <h2 id="limits-heading">Incomplete appliance data</h2>
+  <ul>{% for l in limitations %}<li>{{ l.name }} — disclosed, not invented.</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

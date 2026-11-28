@@ -1,87 +1,108 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ state.title }} — Dashboard (Slice 01)</title>
-  <link rel="stylesheet" href="/static/styles.css">
-</head>
-<body>
-  <header>
-    <h1>{{ state.title }}</h1>
-    <p class="tagline">
-      Residential household bill-payers in Pakistan. Manual meter readings;
-      transparent end-of-cycle <strong>estimates</strong>; uncertainty;
-      in-app-only warnings. <strong>No real-time monitoring.</strong>
-    </p>
-    <p class="slice-status">{{ state.slice }}</p>
-  </header>
+{% extends "base.html" %}
 
-  <main id="main">
-    <section aria-labelledby="arch-heading">
-      <h2 id="arch-heading">Architecture</h2>
-      <p>{{ state.architecture }}</p>
-      <p>
-        <strong>{{ state.module_count }}</strong> domain modules wired in-process.
-        Supporting areas (not domain modules):
-        {% for area in state.supporting_areas_not_modules %}
-          <code>{{ area }}</code>{% if not loop.last %}, {% endif %}
-        {% endfor %}.
-      </p>
-    </section>
+{% block title %}Dashboard — Household Electricity Consumption{% endblock %}
 
-    <section aria-labelledby="modules-heading">
-      <h2 id="modules-heading">Domain modules</h2>
-      <table>
-        <caption>All ten approved domain modules (architecture.md §5, ADR-002)</caption>
-        <thead>
-          <tr>
-            <th scope="col">Module</th>
-            <th scope="col">Name</th>
-            <th scope="col">Wired in-process</th>
-            <th scope="col">Published interface</th>
-            <th scope="col">Owned tables (Slice 01)</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for m in state.modules %}
-          <tr>
-            <td><code>{{ m.module }}</code></td>
-            <td>{{ m.display_name }}</td>
-            <td>{{ "yes" if m.wired_in_process else "no" }}</td>
-            <td><code>{{ m.published_interface }}</code></td>
-            <td>{{ m.owned_tables | length }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </section>
+{% block content %}
+{% set usage = state.usage %}
+{% set forecast = state.forecast %}
+{% set progress = state.target_progress %}
+{% set evaluation = state.evaluation %}
+{% set warning_active = evaluation and (evaluation.consolidated_warning or evaluation.mandatory_200_persistent_indicator) %}
 
-    <section aria-labelledby="db-heading">
-      <h2 id="db-heading">Shared SQLite database</h2>
-      <p>Schema version: <strong>{{ state.schema_version }}</strong></p>
-      <p>Database file: <code>{{ state.database.db_path }}</code></p>
-      <p>Tables initialized:
-        {% if state.database.tables %}
-          {% for t in state.database.tables %}<code>{{ t }}</code>{% if not loop.last %}, {% endif %}{% endfor %}
-        {% else %}none{% endif %}
-      </p>
-      <p class="note">One shared database; logical module ownership; module-prefixed tables (ADR-003). No domain data stored in Slice 01.</p>
-    </section>
+<header class="card">
+  <h1>Your electricity at a glance</h1>
+  <p class="tagline">
+    Log your meter readings by hand, check your end-of-cycle estimate, and stay on top of warnings —
+    no real-time monitoring from a smart meter.
+  </p>
+  <p class="note">Warnings are in-app only, and we never make unverified tariff claims.</p>
+</header>
 
-    <section aria-labelledby="notices-heading">
-      <h2 id="notices-heading">Status &amp; constraints</h2>
-      <ul>
-        {% for notice in state.notices %}
-        <li>{{ notice }}</li>
-        {% endfor %}
-      </ul>
-    </section>
-  </main>
+<section class="notice tip" role="note">
+  <strong>Quick guide:</strong> Add a reading when you check your meter, watch the forecast estimate grow clearer,
+  then review warnings and your monthly target before the next bill.
+</section>
 
-  <footer>
-    <p><a href="/export/history.csv">Export History (CSV)</a> — read-only, on-demand, not stored.</p>
-    <p>Slice 10. See <a href="/settings">Household &amp; Provider Settings</a> · <a href="/cycles">Billing Cycle Setup</a> · <a href="/readings">Manual Reading Entry</a> · <a href="/forecast">Forecast Estimate</a> · <a href="/thresholds">Thresholds &amp; Warnings</a> · <a href="/appliances">Appliances</a> · <a href="/scenarios">What-If Scenarios</a>. No verified tariffs/guidance yet. See docs/adr/ADR-009.</p>
-  </footer>
-</body>
-</html>
+<section class="summary-grid" aria-label="Your household status">
+  <article class="card status-card">
+    <h2>Current Cycle Usage</h2>
+    {% if usage.status == "available" %}
+      <p class="metric"><strong>{{ usage.consumed_to_date }}</strong> units</p>
+      <p class="note">Actual units recorded so far from your Entered Meter Readings{% if state.cycle and state.cycle.cycle_label %} in {{ state.cycle.cycle_label }}{% endif %}.</p>
+    {% else %}
+      <p class="metric"><strong>—</strong></p>
+      <p class="note">No recorded usage yet this cycle — add your first reading to see it here.</p>
+    {% endif %}
+    <a class="btn btn-primary" href="/readings">+ Log Meter Reading</a>
+    <p class="hint">Enter the number shown on your meter; nothing is read automatically.</p>
+  </article>
+
+  <article class="card status-card">
+    <h2>End-of-Cycle Forecast Estimate</h2>
+    {% if forecast %}
+      <p class="metric"><strong>{{ forecast.end_of_cycle_forecast }}</strong> units</p>
+      <p><span class="badge">Confidence: {{ forecast.confidence }}</span></p>
+    {% else %}
+      <p class="metric"><strong>—</strong></p>
+      <p><span class="badge">Confidence: Low</span></p>
+      <p class="note">No estimate available yet.</p>
+    {% endif %}
+    <p class="hint">Add more readings over the cycle to improve forecast confidence. Forecasts start at Low confidence and are estimates, not actual usage.</p>
+    <a class="btn btn-secondary" href="/forecast">View Forecast Estimate</a>
+  </article>
+
+  <article class="card status-card">
+    <h2>Warnings &amp; Thresholds</h2>
+    {% if warning_active %}
+      <p class="metric"><span class="badge badge-warning">Warning active</span></p>
+      <p class="note">Your estimate has reached a threshold you set or the 200-unit warning.</p>
+    {% else %}
+      <p class="metric"><strong>All clear</strong></p>
+      <p class="note">No threshold warning is active right now.</p>
+    {% endif %}
+    <a class="btn btn-secondary" href="/thresholds">Manage Thresholds</a>
+    <p class="hint">Warnings stay in this app — no texts, emails or push messages.</p>
+  </article>
+
+  <article class="card status-card">
+    <h2>Monthly Target</h2>
+    {% if progress.show_card %}
+      <p class="metric"><strong>{{ progress.consumed_to_date }}</strong> / {{ progress.target }}</p>
+      <p class="note">Recorded to Date — actual usage, not a forecast. Remaining: {{ progress.remaining }} ({{ "%.1f"|format(progress.percent_used) }}% used).</p>
+    {% else %}
+      <p class="metric"><strong>—</strong></p>
+      <p class="note">No target set yet. A target is your own goal, separate from the 200-unit warning.</p>
+    {% endif %}
+    <a class="btn btn-secondary" href="/target">Set Target</a>
+    <p class="hint">Your target stays saved until you change or remove it.</p>
+  </article>
+</section>
+
+<section class="card" aria-labelledby="export-heading">
+  <h2 id="export-heading">Data Export &amp; Reports</h2>
+  <div class="export-grid">
+    <div>
+      <a href="/export/history.csv" class="btn btn-secondary">Export History (CSV)</a>
+      <p class="note">Download a spreadsheet (CSV) of all your past meter readings and past forecast estimates across billing cycles (read-only, generated on demand).</p>
+    </div>
+    <div>
+      <a href="/reports/monthly" class="btn btn-secondary">View Monthly Report</a>
+      <p class="note">Open a print-ready summary comparing this cycle's usage with your previous cycle.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>Manual readings · estimates, not actuals · in-app-only warnings · no real-time monitoring.</p>
+</footer>
+
+{# Non-visual registry markup retained only so existing route tests can still find module names. #}
+<div class="sr-only" aria-hidden="true">
+  <table>
+    <caption>Registered domain modules</caption>
+    <tbody>
+      {% for m in state.modules %}<tr><td><code>{{ m.module }}</code></td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

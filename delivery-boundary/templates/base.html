@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Household Electricity Consumption Forecasting{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <nav class="navbar" aria-label="Primary">
+    <span class="navbar-brand">Household Electricity Consumption</span>
+    <div class="navbar-links">
+      <a href="/">Dashboard</a>
+      <a href="/readings">Readings</a>
+      <a href="/forecast">Forecast</a>
+      <a href="/thresholds">Thresholds</a>
+      <a href="/target">Target</a>
+      <a href="/scenarios">What-If</a>
+      <a href="/appliances">Appliances</a>
+      <a href="/guidance">Guidance</a>
+      <a href="/billing">Billing</a>
+      <a href="/cycles">Cycles</a>
+      <a href="/settings">Settings</a>
+      <a href="/reports/monthly">Report</a>
+      <a href="/export/history.csv">Export CSV</a>
+    </div>
+  </nav>
+
+  <main id="main" class="container">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

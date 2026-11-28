@@ -1,66 +1,60 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Thresholds &amp; Warnings — Slice 09</title>
-  <link rel="stylesheet" href="/static/styles.css">
-</head>
-<body>
-  <header>
-    <h1>Thresholds &amp; In-App Warnings</h1>
-    <p class="slice-status">Slice 09 — unrounded `>=`; armed/triggered; one consolidated; mandatory 200; in-app only. No domain logic in this view.</p>
-    <nav aria-label="Primary"><a href="/">Dashboard</a> · <a href="/forecast">Forecast</a> · <a href="/readings">Readings</a></nav>
-  </header>
+{% extends "base.html" %}
 
-  <main id="main">
-    {% if evaluation and evaluation.consolidated_warning %}
-    <section aria-labelledby="warn-heading" class="warning-banner">
-      <h2 id="warn-heading">One in-app warning</h2>
-      <p>{{ evaluation.consolidated_warning.message }}</p>
-      <p class="note">Triggered: {% for v in evaluation.consolidated_warning.triggered_values %}{{ v }}{% if not loop.last %}, {% endif %}{% endfor %}. <strong>No stacked duplicates; in-app only; forecast estimate; no unverified billing/protected-status claim.</strong></p>
-    </section>
-    {% endif %}
+{% block title %}Thresholds &amp; Warnings — Household Electricity Consumption{% endblock %}
 
-    {% if evaluation and evaluation.mandatory_200_persistent_indicator %}
-    <section aria-labelledby="mandatory-heading" class="mandatory-indicator">
-      <h2 id="mandatory-heading">Mandatory 200-unit warning</h2>
-      <p><strong>Forecast estimate meets or exceeds 200 units.</strong> Mandatory; cannot be removed/disabled; not permanently dismissed; persistent in-app indicator; Low confidence does not suppress. No unverified tariff/protected-status claim. (BR-05, OQ-20)</p>
-    </section>
-    {% endif %}
+{% block content %}
+<header class="card">
+  <h1>Thresholds &amp; Warnings</h1>
+  <p class="tagline">
+    Pick the usage levels that matter to you and see whether the current estimate reaches them.
+    The 200-unit warning is always on.
+  </p>
+</header>
 
-    <section aria-labelledby="thresholds-heading">
-      <h2 id="thresholds-heading">Thresholds</h2>
-      <p class="note">Defaults <strong>150 / 170 / 190 protected</strong>; mandatory <strong>200 non-removable + non-disableable</strong>; custom positive numeric; no duplicates; unrounded `>=`; in-app only.</p>
-      <table>
-        <caption>Active thresholds</caption>
-        <thead><tr><th scope="col">Value</th><th scope="col">Kind</th><th scope="col">Protected</th><th scope="col">State</th></tr></thead>
-        <tbody>
-          {% for t in thresholds %}
-          <tr><td><strong>{{ t.value }}</strong></td><td>{{ t.kind }}</td><td>{{ "yes" if t.protected else "no" }}</td><td>{{ t.threshold_id }}</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </section>
+<section class="notice" role="note">
+  <strong>How this works:</strong> Each threshold compares your full end-of-cycle estimate, and several matches appear as one in-app warning.
+</section>
 
-    <section aria-labelledby="add-heading">
-      <h2 id="add-heading">Add custom threshold</h2>
-      <form method="post" action="/thresholds">
-        <label for="value">Threshold value <em>(positive numeric; not duplicate; not 200/150/170/190)</em></label>
-        <input type="text" id="value" name="value" required>
-        <button type="submit">Add custom threshold</button>
-      </form>
-    </section>
+{% if evaluation and evaluation.consolidated_warning %}
+<section class="card warning-banner" aria-labelledby="warn-heading">
+  <h2 id="warn-heading">One in-app warning</h2>
+  <p>{{ evaluation.consolidated_warning.message }}</p>
+  <p class="note">Reached: {% for v in evaluation.consolidated_warning.triggered_values %}{{ v }}{% if not loop.last %}, {% endif %}{% endfor %}. In-app only — no texts or emails.</p>
+</section>
+{% endif %}
 
-    <section aria-labelledby="notices-heading">
-      <h2 id="notices-heading">Status &amp; constraints</h2>
-      <ul>
-        <li>Unrounded projected end-of-cycle `>=` threshold; not units-so-far; Low/Medium/High confidence doesn't suppress; mandatory 200 even at Low.</li>
-        <li>armed/triggered; silently re-arm when valid forecast falls strictly below; invalid reading/unable-to-calculate doesn't re-arm; no repeat while triggered; one consolidated; dismissal doesn't re-arm; mandatory 200 persistent.</li>
-        <li>Cycle start resets cycle-specific warnings to armed; configured thresholds retained. In-app only; no SMS/email/push; no scenario effects; no scheduler.</li>
-      </ul>
-    </section>
-  </main>
-  <footer><p>Slice 09. No domain logic in UI; Threshold Management via application-workflows.</p></footer>
-</body>
-</html>
+{% if evaluation and evaluation.mandatory_200_persistent_indicator %}
+<section class="card notice warning" aria-labelledby="mandatory-heading">
+  <h2 id="mandatory-heading">200-unit warning</h2>
+  <p><strong>Forecast estimate meets or exceeds 200 units.</strong> This mandatory warning cannot be removed or switched off, and a low confidence label does not hide it.</p>
+</section>
+{% endif %}
+
+<section class="card" aria-labelledby="thresholds-heading">
+  <h2 id="thresholds-heading">Your thresholds</h2>
+  <p class="note">Starting levels: <strong>150 / 170 / 190 protected</strong>. The <strong>200 level is mandatory and cannot be removed or disabled</strong>. Add your own positive number; duplicates are skipped.</p>
+  <div class="table-wrap table-wrapper">
+    <table>
+      <caption>Active thresholds</caption>
+      <thead><tr><th scope="col">Value</th><th scope="col">Kind</th><th scope="col">Protected</th><th scope="col">State</th></tr></thead>
+      <tbody>
+        {% for t in thresholds %}
+        <tr><td><strong>{{ t.value }}</strong></td><td>{{ t.kind }}</td><td>{{ "yes" if t.protected else "no" }}</td><td>{{ t.threshold_id }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="add-heading">
+  <h2 id="add-heading">Add a threshold</h2>
+  <form method="post" action="/thresholds">
+    <div class="form-group">
+      <label for="value">Threshold value <em>(a positive number; not a duplicate or 150/170/190/200)</em></label>
+      <input type="text" id="value" name="value" placeholder="e.g. 175" required>
+    </div>
+    <button type="submit">Add custom threshold</button>
+    <p class="note">Your level sits alongside the built-in ones and never replaces the mandatory 200-unit warning.</p>
+  </form>
+</section>
+{% endblock %}

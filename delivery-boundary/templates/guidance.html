@@ -1,12 +1,35 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Consumption Guidance — Slice 11</title><link rel="stylesheet" href="/static/styles.css"></head>
-<body><header><h1>Consumption Guidance</h1><p class="slice-status">Slice 11 — non-prescriptive; alongside warning; no guaranteed savings; no appliance control. No domain logic in this view.</p>
-<nav aria-label="Primary"><a href="/">Dashboard</a> · <a href="/thresholds">Thresholds</a> · <a href="/appliances">Appliances</a></nav></header>
-<main id="main">
+{% extends "base.html" %}
+
+{% block title %}Consumption Guidance — Household Electricity Consumption{% endblock %}
+
+{% block content %}
+<header class="card">
+  <h1>Consumption Guidance</h1>
+  <p class="tagline">
+    Plain-language context that appears alongside a warning to help you think about your usage.
+  </p>
+</header>
+
+<section class="notice" role="note">
+  <strong>How this works:</strong> Guidance appears only with an active warning and never changes your forecast, confidence or warnings.
+  It is non-prescriptive, with no guaranteed savings and no appliance control.
+</section>
+
 {% if guidance.guidance_triggered %}
-<section aria-labelledby="g-heading"><h2 id="g-heading">Guidance (with triggered warning)</h2><ul>{% for g in guidance.guidance %}<li>{{ g }}</li>{% endfor %}</ul>
-{% if guidance.top_appliances %}<p><strong>Top energy-consuming entered appliances:</strong> {% for a in guidance.top_appliances %}{{ a.name }} ({{ a.estimated_daily_kwh }} kWh/day entered){% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
-{% if guidance.insufficient_information_disclosed %}<p class="note">Limitation disclosed; no invented; nothing assumed.</p>{% endif %}
-<p class="note">Non-prescriptive; no guaranteed savings/avoidance; no appliance control; planned limits not assumed followed; no unverified billing claim; does not change forecast confidence/status or warnings; no real-time.</p></section>
-{% else %}<p>Guidance is provided alongside a triggered threshold warning (FR-14). No warning triggered currently.</p>{% endif %}
-</main><footer><p>Slice 11. Guidance Management stateless; no persistence.</p></footer></body></html>
+<section class="card" aria-labelledby="g-heading">
+  <h2 id="g-heading">Guidance with an active warning</h2>
+  <ul>{% for g in guidance.guidance %}<li>{{ g }}</li>{% endfor %}</ul>
+  {% if guidance.top_appliances %}
+  <p><strong>Entered appliances using the most energy:</strong> {% for a in guidance.top_appliances %}{{ a.name }} ({{ a.estimated_daily_kwh }} kWh/day entered){% if not loop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}
+  {% if guidance.insufficient_information_disclosed %}<p class="note">Some information is missing; it is shown as missing rather than invented.</p>{% endif %}
+  <p class="note">No appliance control, no billing claim without verified information, and no real-time monitoring.</p>
+</section>
+{% else %}
+<section class="card" aria-labelledby="no-guidance-heading">
+  <h2 id="no-guidance-heading">No active warning</h2>
+  <p>Guidance appears when a threshold warning is triggered. None is active right now.</p>
+  <p class="note">You can review your <a href="/thresholds">thresholds and warnings</a> at any time.</p>
+</section>
+{% endif %}
+{% endblock %}

@@ -68,13 +68,23 @@ async def value_error_handler(request: Request, exc: ValueError) -> JSONResponse
 
 @app.get("/", response_class=HTMLResponse)
 def dashboard(request: Request) -> HTMLResponse:
-    """Root dashboard.
+    """Root dashboard: household at-a-glance view composition.
 
-    Initializes SQLite tables (idempotent) and confirms all 10 domain modules
-    are wired in-process, via Application Workflows.
+    Presentation reads published interfaces through Application Workflows;
+    no domain rules or direct data access here. Route URL and method unchanged.
     """
 
-    state = workflows.get_root_dashboard_state(_db_path())
+    db = _db_path()
+    state = workflows.get_root_dashboard_state(db)
+    active = workflows.get_active_billing_cycle(db)
+    cycle_id = active["cycle"]["cycle_id"] if active else None
+    state["cycle"] = active["cycle"] if active else None
+    state["usage"] = workflows.get_actual_cycle_to_date_consumption(db, cycle_id=cycle_id)
+    state["forecast"] = workflows.get_current_forecast(db, cycle_id=cycle_id)
+    state["target_progress"] = workflows.get_target_progress(db, cycle_id=cycle_id)
+    state["evaluation"] = None
+    if cycle_id is not None:
+        state["evaluation"] = workflows.evaluate_thresholds(db, cycle_id=cycle_id)
     return templates.TemplateResponse(request, "dashboard.html", {"state": state})
 
 

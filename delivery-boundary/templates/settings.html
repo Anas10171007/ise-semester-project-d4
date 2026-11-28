@@ -1,83 +1,62 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Household &amp; Provider Settings — Slice 02</title>
-  <link rel="stylesheet" href="/static/styles.css">
-</head>
-<body>
-  <header>
-    <h1>Household &amp; Provider Settings</h1>
-    <p class="slice-status">Slice 02 — saved common details reused across cycles. No domain logic in this view.</p>
-    <nav aria-label="Primary"><a href="/">Dashboard</a></nav>
-  </header>
+{% extends "base.html" %}
 
-  <main id="main">
-    <section aria-labelledby="household-heading">
-      <h2 id="household-heading">Household</h2>
-      <form method="post" action="/settings" aria-label="Household and provider settings">
-        <p>
-          <label for="household_label">Household label <em>(optional)</em></label><br>
-          <input type="text" id="household_label" name="household_label"
-                 value="{{ state.household_label }}"
-                 placeholder="e.g. Home">
-          <small class="note">A blank label never blocks saving or forecasting (FR-07).</small>
-        </p>
+{% block title %}Household &amp; Provider Settings — Household Electricity Consumption{% endblock %}
 
-        <p>
-          <label for="provider_id">Electricity provider <em>(optional)</em></label><br>
-          <select id="provider_id" name="provider_id">
-            <option value="" {% if not state.selected_provider_id %}selected{% endif %}>— None / not selected —</option>
-            {% for p in state.provider_catalog %}
-            <option value="{{ p.provider_id }}"
-                    {% if p.provider_id == state.selected_provider_id %}selected{% endif %}>
-              {{ p.provider_name }}{% if not p.is_listed %} (unlisted){% endif %}
-            </option>
-            {% endfor %}
-          </select>
-          <small class="note">Provider is not required for forecasting. Listing a provider name is not a claim of verified tariff or eligibility coverage.</small>
-        </p>
+{% block content %}
+<header class="card">
+  <h1>Household &amp; Provider Settings</h1>
+  <p class="tagline">
+    Save the details you use often. They are filled in for you when you start a new cycle.
+  </p>
+</header>
 
-        <button type="submit">Save household &amp; provider</button>
-      </form>
-    </section>
+<section class="notice" role="note">
+  <strong>How this works:</strong> Both fields are optional, and forecasting works without either of them.
+</section>
 
-    <section aria-labelledby="provider-heading">
-      <h2 id="provider-heading">Saved provider</h2>
-      {% if state.selected_provider %}
-        <p><strong>{{ state.selected_provider.provider_name }}</strong> (<code>{{ state.selected_provider.provider_id }}</code>)</p>
-      {% else %}
-        <p>No provider selected.</p>
-      {% endif %}
-      <p>Tariff verification status: <strong>{{ state.tariff_verification.tariff_verification_status }}</strong></p>
-      <p class="note">
-        No verified tariff rules are added in this slice. Changing the provider clears any prior
-        provider-specific tariff verification status (EC-45); old-provider rules are never applied
-        to a new provider. Billing explanations require verified applicable information (BR-11);
-        forecasting continues without tariff data (FR-08.3). No protected-status, recovery,
-        bill-amount, or universal-coverage claims.
-      </p>
-    </section>
+<section class="card" aria-labelledby="household-heading">
+  <h2 id="household-heading">Household</h2>
+  <form method="post" action="/settings" aria-label="Household and provider settings">
+    <div class="form-group">
+      <label for="household_label">Household label <em>(optional)</em></label>
+      <input type="text" id="household_label" name="household_label" value="{{ state.household_label }}" placeholder="e.g. Home">
+      <small class="note">A blank label never stops you saving or forecasting.</small>
+    </div>
+    <div class="form-group">
+      <label for="provider_id">Electricity provider <em>(optional)</em></label>
+      <select id="provider_id" name="provider_id">
+        <option value="" {% if not state.selected_provider_id %}selected{% endif %}>— None / not selected —</option>
+        {% for p in state.provider_catalog %}
+        <option value="{{ p.provider_id }}"
+                {% if p.provider_id == state.selected_provider_id %}selected{% endif %}>
+          {{ p.provider_name }}{% if not p.is_listed %} (unlisted){% endif %}
+        </option>
+        {% endfor %}
+      </select>
+      <small class="note">A name in this list is not a claim of verified tariff or eligibility coverage.</small>
+    </div>
+    <button type="submit">Save household &amp; provider</button>
+    <p class="note">Save to keep these details for later; you can change them any time.</p>
+  </form>
+</section>
 
-    <section aria-labelledby="reuse-heading">
-      <h2 id="reuse-heading">Reuse across cycles</h2>
-      <p>
-        Saved common details (household label + provider) are pre-populated when starting a new
-        cycle (FR-07.1, FR-07.2, EC-44). <strong>Meter readings and billing dates are never
-        carried over from a previous cycle (FR-07.3);</strong> enter fresh reading + billing dates
-        each cycle.
-      </p>
-    </section>
+<section class="card" aria-labelledby="provider-heading">
+  <h2 id="provider-heading">Saved provider</h2>
+  {% if state.selected_provider %}
+    <p><strong>{{ state.selected_provider.provider_name }}</strong> (<code>{{ state.selected_provider.provider_id }}</code>)</p>
+  {% else %}
+    <p>No provider selected.</p>
+  {% endif %}
+  <p>Tariff verification status: <strong>{{ state.tariff_verification.tariff_verification_status }}</strong></p>
+  <p class="note">It stays unverified until a tariff is checked. Changing providers clears the earlier verification, so old-provider rules are never applied.</p>
+</section>
 
-    <section aria-labelledby="notices-heading">
-      <h2 id="notices-heading">Status &amp; constraints</h2>
-      <ul>
-        {% for notice in state.notices %}<li>{{ notice }}</li>{% endfor %}
-      </ul>
-    </section>
-  </main>
-
-  <footer><p>Slice 02. No authentication; single local household; in-app only.</p></footer>
-</body>
-</html>
+<section class="card" aria-labelledby="reuse-heading">
+  <h2 id="reuse-heading">Reuse across cycles</h2>
+  <p>
+    Your household label and provider are filled in when you start a new cycle.
+    <strong>Meter readings and billing dates are never carried over from a previous cycle;</strong>
+    enter fresh values each cycle.
+  </p>
+</section>
+{% endblock %}

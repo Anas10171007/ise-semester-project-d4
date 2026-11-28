@@ -1,24 +1,52 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Verified Billing Information — Slice 11</title><link rel="stylesheet" href="/static/styles.css"></head>
-<body><header><h1>Verified Billing Information</h1><p class="slice-status">Slice 11 — billing explanations only with verified applicable provider tariff + eligibility; disclose; no claims. No domain logic in this view.</p>
-<nav aria-label="Primary"><a href="/">Dashboard</a> · <a href="/settings">Provider</a></nav></header>
-<main id="main">
-<section aria-labelledby="provider-heading"><h2 id="provider-heading">Selected provider</h2>
-<p>{{ billing.provider_id or "none" }}. Provider listing != verified tariff. No universal coverage.</p></section>
+{% extends "base.html" %}
+
+{% block title %}Verified Billing Information — Household Electricity Consumption{% endblock %}
+
+{% block content %}
+<header class="card">
+  <h1>Billing Information</h1>
+  <p class="tagline">
+    Tariff details appear only when they are verified and apply to your provider.
+    Otherwise you will see "unverified" — forecasting still works without it.
+  </p>
+</header>
+
+<section class="notice" role="note">
+  <strong>How this works:</strong> Choose a provider in settings, then check here for any verified tariff details.
+</section>
+
+<section class="card" aria-labelledby="provider-heading">
+  <h2 id="provider-heading">Selected provider</h2>
+  <p>{{ billing.provider_id or "none" }}. Being listed is not a verified tariff, and no universal coverage is claimed.</p>
+  <p class="note">Change the provider in <a href="/settings">settings</a>; a change clears the earlier verification.</p>
+</section>
+
 {% if billing.explanation_allowed %}
-<section aria-labelledby="verified-heading"><h2 id="verified-heading">Verified applicable tariff</h2>
-<p>{{ billing.disclosure }}</p>
-<p>Source: {{ billing.source_reference }}; verified at: {{ billing.verified_at }}; scope: {{ billing.scope_caveat }}.</p>
-<ul>{% for t in billing.verified_tariffs %}<li>{{ t.slab_label }} {{ t.slab_min_units }}–{{ t.slab_max_units }} {{ t.rate_amount }} {{ t.rate_unit }} {{ t.currency }}</li>{% endfor %}</ul>
+<section class="card" aria-labelledby="verified-heading">
+  <h2 id="verified-heading">Verified applicable tariff</h2>
+  <p>{{ billing.disclosure }}</p>
+  <p>Source: {{ billing.source_reference }}; verified at: {{ billing.verified_at }}; scope: {{ billing.scope_caveat }}.</p>
+  <div class="table-wrap table-wrapper">
+    <table>
+      <caption>Verified tariff slabs</caption>
+      <thead><tr><th scope="col">Slab</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Rate</th><th scope="col">Unit</th><th scope="col">Currency</th></tr></thead>
+      <tbody>
+        {% for t in billing.verified_tariffs %}
+        <tr><td>{{ t.slab_label }}</td><td>{{ t.slab_min_units }}</td><td>{{ t.slab_max_units }}</td><td>{{ t.rate_amount }}</td><td>{{ t.rate_unit }}</td><td>{{ t.currency }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </section>
 {% else %}
-<section aria-labelledby="unverified-heading"><h2 id="unverified-heading">Billing information unverified / unavailable</h2>
-<p>{{ billing.disclosure }}</p></section>
+<section class="card notice warning" aria-labelledby="unverified-heading">
+  <h2 id="unverified-heading">Billing information unverified / unavailable</h2>
+  <p>{{ billing.disclosure }}</p>
+</section>
 {% endif %}
-<section aria-labelledby="limits-heading"><h2 id="limits-heading">Limits</h2><ul>
-<li>No guaranteed bill amount, protected status, recovery period, savings, or financial outcome.</li>
-<li>No universal provider coverage; no provider facts invented; no external tariff service.</li>
-<li>No unverified protected-status / 6-month recovery claims.</li>
-<li>Forecasting continues independently when tariff data is unavailable (FR-08.3).</li>
-<li>Provider change clears old-provider verification (EC-45); re-check applicability.</li></ul></section>
-</main><footer><p>Slice 11.</p></footer></body></html>
+
+<section class="card" aria-labelledby="limits-heading">
+  <h2 id="limits-heading">What this page does not claim</h2>
+  <p class="note">No guaranteed bill amount, savings or protected-status claim; no universal coverage. Forecasting continues independently when tariff data is unavailable.</p>
+</section>
+{% endblock %}

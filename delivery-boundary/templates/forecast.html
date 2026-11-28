@@ -1,95 +1,93 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Forecast Estimate — Slice 07</title>
-  <link rel="stylesheet" href="/static/styles.css">
-</head>
-<body>
-  <header>
-    <h1>End-of-Cycle Forecast <em>(estimate, not actual)</em></h1>
-    <p class="slice-status">Slice 07 — transparent projection; not real-time monitoring; not guaranteed. No domain logic in this view.</p>
-    <nav aria-label="Primary"><a href="/">Dashboard</a> · <a href="/readings">Readings</a> · <a href="/cycles">Cycles</a></nav>
-  </header>
+{% extends "base.html" %}
 
-  <main id="main">
-    {% if result.status == "available" %}
-    <section aria-labelledby="forecast-heading" class="forecast-estimate">
-      <h2 id="forecast-heading">Projected Forecast Estimate</h2>
-      <p class="big"><strong>{{ result.end_of_cycle_forecast }}</strong> units <em>(forecast estimate; not actual)</em></p>
-      <p>Confidence: <strong>{{ result.confidence }}</strong> <span class="note">(Low default per ratified decision; correctness not claimed; Low does not suppress any threshold)</span></p>
-      <p class="note">Not a measured reading; not real-time monitoring; no guarantee. End-of-cycle projection. Relationship to 200: <strong>{{ result.relation_to_200 }}</strong> (informational; warnings in Slice 09).</p>
-      <table>
-        <caption>Forecast inputs (transparent)</caption>
-        <tbody>
-          <tr><th scope="row">Cycle</th><td>{{ result.cycle_start_date }} → {{ result.cycle_end_date }}</td></tr>
-          <tr><th scope="row">Meter</th><td><code>{{ result.meter_id }}</code></td></tr>
-          <tr><th scope="row">Actual cycle-to-date (recorded; not forecast)</th><td>{{ result.cycle_to_date_consumption }}</td></tr>
-          <tr><th scope="row">Opening baseline (entered)</th><td>{{ result.opening_reading }}</td></tr>
-          <tr><th scope="row">Latest reading (entered)</th><td>{{ result.latest_reading_value }} on {{ result.latest_reading_date }}</td></tr>
-          <tr><th scope="row">Readings counted</th><td>{{ result.reading_count }}</td></tr>
-          <tr><th scope="row">Observed daily rate</th><td>{{ result.observed_daily_rate }}</td></tr>
-          <tr><th scope="row">Remaining days</th><td>{{ result.remaining_days }}</td></tr>
-          <tr><th scope="row">Elapsed days</th><td>{{ result.elapsed_days }}</td></tr>
-        </tbody>
-      </table>
-      <p class="note">end_of_cycle_forecast = cycle_to_date_consumption + observed_daily_rate × remaining_days; unrounded internally.</p>
-    </section>
+{% block title %}Forecast Estimate — Household Electricity Consumption{% endblock %}
 
-    {% if freshness %}
-    <section aria-labelledby="freshness-heading">
-      <h2 id="freshness-heading">Freshness</h2>
-      {% if freshness.potentially_outdated %}
-      <p class="warn"><strong>Potentially Outdated</strong> — last valid forecast kept visible; confidence downgraded to <strong>Low</strong>.</p>
-      {% endif %}
-      <p>Latest reading date: <strong>{{ freshness.latest_reading_date or "—" }}</strong>{% if freshness.days_since_latest_reading is not none %} ({{ freshness.days_since_latest_reading }} days ago){% endif %}; reading cadence {{ freshness.reading_cadence_days }} days.</p>
-      <p class="note">{{ freshness.status_label }}. On-demand check; <strong>no real-time monitoring; no live meter; no scheduler; no invented actual consumption for missed days.</strong></p>
-    </section>
-    {% endif %}
+{% block content %}
+<header class="card">
+  <h1>End-of-Cycle Forecast <em>(estimate, not actual)</em></h1>
+  <p class="tagline">
+    Where this billing cycle may finish, based on the readings you entered.
+    It is an estimate, not a measurement, and it is not guaranteed.
+  </p>
+</header>
 
-    {% if result.change_explanation %}
-    <section aria-labelledby="change-heading">
-      <h2 id="change-heading">What changed</h2>
-      <p>{{ result.change_explanation.explanation }}</p>
-      {% if result.change_explanation.revised_from_previous %}
-      <p class="note">Previous forecast: {{ result.change_explanation.previous_forecast_value }} → new: {{ result.change_explanation.new_forecast_value }}; change {{ result.change_explanation.forecast_change }}. <strong>Forecast change is not equivalent to a change in actual consumption.</strong></p>
-      {% endif %}
-    </section>
-    {% endif %}
+<section class="notice" role="note">
+  <strong>How this works:</strong> Your readings so far and the days left in the cycle shape this estimate, which refreshes when you open this page.
+</section>
 
-    {% else %}
-    <section aria-labelledby="unavailable-heading" class="forecast-unavailable">
-      <h2 id="unavailable-heading">Forecast unavailable — no number invented</h2>
-      <p><strong>{{ result.reason }}</strong></p>
-      <p class="note">{{ result.actionable }}</p>
-      <p class="note">Previous valid forecast (if any) is retained; nothing stored; no forecast update until defensible inputs; no invented numeric rate/total.</p>
-    </section>
-    {% endif %}
+{% if result.status == "available" %}
+<section class="card forecast-estimate" aria-labelledby="forecast-heading">
+  <h2 id="forecast-heading">Forecast Estimate</h2>
+  <p class="metric"><strong>{{ result.end_of_cycle_forecast }}</strong> units <em>(forecast estimate; not actual)</em></p>
+  <div class="quick-actions">
+    <span class="badge">Confidence: {{ result.confidence }}</span>
+    <a class="btn btn-primary" href="/readings">+ Add New Reading</a>
+  </div>
+  <p class="note">Add more readings over the cycle to sharpen this estimate. A low confidence label never turns off a warning.</p>
+  <p class="note">Compared with the 200-unit threshold: <strong>{{ result.relation_to_200 }}</strong>. This is not real-time monitoring or a measured total.</p>
+  <div class="table-wrap table-wrapper">
+    <table>
+      <caption>Forecast inputs (transparent)</caption>
+      <tbody>
+        <tr><th scope="row">Cycle</th><td>{{ result.cycle_start_date }} → {{ result.cycle_end_date }}</td></tr>
+        <tr><th scope="row">Meter</th><td><code>{{ result.meter_id }}</code></td></tr>
+        <tr><th scope="row">Actual cycle-to-date (recorded, not forecast)</th><td>{{ result.cycle_to_date_consumption }}</td></tr>
+        <tr><th scope="row">Opening reading (entered)</th><td>{{ result.opening_reading }}</td></tr>
+        <tr><th scope="row">Latest reading (entered)</th><td>{{ result.latest_reading_value }} on {{ result.latest_reading_date }}</td></tr>
+        <tr><th scope="row">Readings counted</th><td>{{ result.reading_count }}</td></tr>
+        <tr><th scope="row">Observed daily rate</th><td>{{ result.observed_daily_rate }}</td></tr>
+        <tr><th scope="row">Remaining days</th><td>{{ result.remaining_days }}</td></tr>
+        <tr><th scope="row">Elapsed days</th><td>{{ result.elapsed_days }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">In plain terms: what you have recorded so far, plus your recent daily usage times the days left.</p>
+</section>
 
-    <section aria-labelledby="history-heading">
-      <h2 id="history-heading">Forecast history</h2>
-      <p class="note">Superseded current forecasts preserved atomically with replacement; not actuals; no invented; retention open.</p>
-      <table>
-        <caption>Historical forecast records (not actual consumption)</caption>
-        <thead><tr><th scope="col">Archived</th><th scope="col">Forecast</th><th scope="col">Confidence</th><th scope="col">Cycle-to-date actual</th><th scope="col">Cycle</th></tr></thead>
-        <tbody>
-          {% for h in history %}
-          <tr><td>{{ h.archived_at }}</td><td><strong>{{ h.end_of_cycle_forecast }}</strong></td><td>{{ h.confidence }}</td><td>{{ h.cycle_to_date_consumption }}</td><td><code>{{ h.cycle_id }}</code></td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </section>
+{% if freshness %}
+<section class="card" aria-labelledby="freshness-heading">
+  <h2 id="freshness-heading">Freshness</h2>
+  {% if freshness.potentially_outdated %}
+  <p class="notice warning"><strong>Potentially Outdated</strong> — your last valid estimate stays visible and confidence drops to <strong>Low</strong>. <a class="btn btn-secondary" href="/readings">Add a reading</a></p>
+  {% endif %}
+  <p>Last reading: <strong>{{ freshness.latest_reading_date or "—" }}</strong>{% if freshness.days_since_latest_reading is not none %} ({{ freshness.days_since_latest_reading }} days ago){% endif %}; usual gap between readings: {{ freshness.reading_cadence_days }} days.</p>
+  <p class="note">{{ freshness.status_label }} — checked on request: no real-time monitoring, no scheduler and no invented actual usage for days you have not recorded.</p>
+</section>
+{% endif %}
 
-    <section aria-labelledby="notices-heading">
-      <h2 id="notices-heading">Status &amp; constraints</h2>
-      <ul>
-        <li>Forecast = estimate; actual readings distinguished; no real-time monitoring; no guaranteed accuracy; no invented numbers.</li>
-        <li>Confidence Low/Medium/High; default Low; not claimed correct; Low does not suppress warnings (Slice 09).</li>
-        <li>No tariffs; no scenario here; no scheduler; recalculated on request; no pending-reading inclusion.</li>
-      </ul>
-    </section>
-  </main>
-  <footer><p>Slice 07. No domain logic in UI; calculation in Forecasting Engine; atomic ADR-008 in application-workflows.</p></footer>
-</body>
-</html>
+{% if result.change_explanation %}
+<section class="card" aria-labelledby="change-heading">
+  <h2 id="change-heading">What changed</h2>
+  <p>{{ result.change_explanation.explanation }}</p>
+  {% if result.change_explanation.revised_from_previous %}
+  <p class="note">Previous estimate: {{ result.change_explanation.previous_forecast_value }} → new: {{ result.change_explanation.new_forecast_value }}; change {{ result.change_explanation.forecast_change }}. A change in the estimate is not a change in actual consumption.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+{% else %}
+<section class="card forecast-unavailable" aria-labelledby="unavailable-heading">
+  <h2 id="unavailable-heading">No estimate yet</h2>
+  <p><strong>{{ result.reason }}</strong></p>
+  <p class="note">{{ result.actionable }}</p>
+  <a class="btn btn-primary" href="/readings">+ Add New Reading</a>
+  <p class="note">A previous valid estimate stays visible if there is one; no number is invented.</p>
+</section>
+{% endif %}
+
+<section class="card" aria-labelledby="history-heading">
+  <h2 id="history-heading">Forecast history</h2>
+  <p class="note">Earlier estimates are kept for reference. They are not actual readings.</p>
+  <div class="table-wrap table-wrapper">
+    <table>
+      <caption>Past estimates (not actual consumption)</caption>
+      <thead><tr><th scope="col">Archived</th><th scope="col">Forecast</th><th scope="col">Confidence</th><th scope="col">Cycle-to-date actual</th><th scope="col">Cycle</th></tr></thead>
+      <tbody>
+        {% for h in history %}
+        <tr><td>{{ h.archived_at }}</td><td><strong>{{ h.end_of_cycle_forecast }}</strong></td><td>{{ h.confidence }}</td><td>{{ h.cycle_to_date_consumption }}</td><td><code>{{ h.cycle_id }}</code></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

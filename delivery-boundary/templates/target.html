@@ -1,32 +1,54 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Monthly Consumption Target — Slice 12</title><link rel="stylesheet" href="/static/styles.css"></head>
-<body><header><h1>Monthly Consumption Target</h1><p class="slice-status">Slice 12 — FR-17; actual recorded consumption; labeled Recorded to Date; no forecasts; no alerts. No domain logic in this view.</p>
-<nav aria-label="Primary"><a href="/">Dashboard</a> · <a href="/readings">Readings</a> · <a href="/forecast">Forecast</a></nav></header>
-<main id="main">
-<section aria-labelledby="set-heading"><h2 id="set-heading">Set target</h2>
-<form method="post" action="/target"><label>Monthly target <em>(>0 and &lt;200, max 1 decimal)</em> <input type="text" name="monthly_target" value="{{ target if target is not none else '' }}"></label><button type="submit">Save target</button></form>
-<form method="post" action="/target/clear"><button type="submit">Remove target</button></form>
-<p class="note">Owned by Household Management (D-16); NOT the mandatory 200-unit threshold or configured thresholds; does not change warnings/forecasts; persists across cycles until changed/removed (D-18); no history; no target-based alerts.</p></section>
+{% extends "base.html" %}
+
+{% block title %}Monthly Consumption Target — Household Electricity Consumption{% endblock %}
+
+{% block content %}
+<header class="card">
+  <h1>Monthly Consumption Target</h1>
+  <p class="tagline">
+    Set a personal goal below 200 units and see how much of this cycle you have used.
+    It is separate from the 200-unit warning and never changes it.
+  </p>
+</header>
+
+<section class="notice" role="note">
+  <strong>How this works:</strong> Progress counts only readings you recorded this cycle, and your goal stays saved until you change it.
+</section>
+
+<section class="card" aria-labelledby="set-heading">
+  <h2 id="set-heading">Set your target</h2>
+  <form method="post" action="/target">
+    <div class="form-group">
+      <label for="monthly_target">Monthly target <em>(above 0, below 200, up to one decimal)</em></label>
+      <input type="text" id="monthly_target" name="monthly_target" value="{{ target if target is not none else '' }}" placeholder="e.g. 180.5">
+      <small class="note">This is not the mandatory 200-unit threshold and does not change any warning or forecast.</small>
+    </div>
+    <button type="submit">Save target</button>
+  </form>
+  <form method="post" action="/target/clear">
+    <button type="submit">Remove target</button>
+    <p class="note">You can change or remove your goal at any time; no past values are kept.</p>
+  </form>
+</section>
 
 {% if progress.show_card %}
-<section aria-labelledby="progress-heading" class="target-progress">
+<section class="card target-progress" aria-labelledby="progress-heading">
   <h2 id="progress-heading">Target Progress — Recorded to Date</h2>
   {% if progress.no_recorded_consumption_yet %}
-    <p><strong>no recorded consumption yet</strong></p>
-    <p class="note">target {{ progress.target }}; labeled recorded to date; no invented; no alert.</p>
+    <p class="metric"><strong>no recorded consumption yet</strong></p>
+    <p class="note">Target {{ progress.target }}. Nothing is invented and there is no alert.</p>
   {% else %}
-    <p><strong>{{ progress.consumed_to_date }}</strong> / {{ progress.target }} consumed <em>(recorded to date; actual, not forecast)</em></p>
+    <p class="metric"><strong>{{ progress.consumed_to_date }}</strong> / {{ progress.target }}</p>
+    <p><em>recorded to date</em> — actual usage, not a forecast.</p>
     <p>Remaining: <strong>{{ progress.remaining }}</strong>; percentage used: <strong>{{ progress.percent_used }}%</strong></p>
-    {% if progress.target_reached_or_exceeded %}<p><strong>Target reached or exceeded</strong>; remaining 0; no alert.</p>{% endif %}
+    {% if progress.target_reached_or_exceeded %}<p><strong>Target reached or exceeded</strong>; remaining 0, with no alert.</p>{% endif %}
   {% endif %}
-  <p class="note">From actual recorded consumption in current billing cycle (D-19); never forecast values; no target-based alerts; no real-time monitoring.</p>
+  <p class="note">No target-based alerts and no real-time monitoring — this is just your progress so far.</p>
 </section>
 {% else %}
-<section aria-labelledby="notarget-heading"><h2 id="notarget-heading">No target</h2><p>No target set; nothing shown.</p></section>
+<section class="card" aria-labelledby="notarget-heading">
+  <h2 id="notarget-heading">No target set</h2>
+  <p>Nothing is shown until you set a target.</p>
+</section>
 {% endif %}
-
-<section aria-labelledby="notices-heading"><h2 id="notices-heading">Constraints</h2><ul>
-<li>Target >0 and &lt;200, max 1 decimal (D-29); edit/remove anytime (D-17); persists across cycles (D-18); no history.</li>
-<li>Progress uses actual recorded consumption current cycle, never forecasts; remaining max(0, target − consumed); at/past target remaining 0 no alert; "no recorded consumption yet"; nothing without target (D-28).</li>
-<li>Separate from mandatory 200-unit + configured thresholds + warnings (ASR-12); no change; no target-based alerts.</li></ul></section>
-</main><footer><p>Slice 12.</p></footer></body></html>
+{% endblock %}

@@ -1,158 +1,180 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Manual Meter Reading — Slice 04</title>
-  <link rel="stylesheet" href="/static/styles.css">
-</head>
-<body>
-  <header>
-    <h1>Manual Meter Reading</h1>
-    <p class="slice-status">Slice 04 — manually entered readings; validation; actual cycle-to-date consumption (D-19). No domain logic in this view.</p>
-    <nav aria-label="Primary"><a href="/">Dashboard</a> · <a href="/cycles">Billing Cycle</a> · <a href="/settings">Household &amp; Provider</a></nav>
-  </header>
+{% extends "base.html" %}
 
-  <main id="main">
-    {% if active %}
-    {% set c = active.cycle %}
-    <section aria-labelledby="cycle-heading">
-      <h2 id="cycle-heading">Active billing cycle</h2>
-      <p><strong>{{ c.cycle_label or c.cycle_id }}</strong> — {{ c.start_date }} → {{ c.end_date }} (end date = last day, inclusive)</p>
-      <p>Meter baseline(s):
-        {% for b in active.meter_baselines %}
-          <code>{{ b.meter_id }}</code> opening <strong>{{ b.opening_reading }}</strong> (entered; not a projection) on {{ b.baseline_date }}{% if not loop.last %}; {% endif %}
-        {% endfor %}
-      </p>
-    </section>
+{% block title %}Readings — Household Electricity Consumption{% endblock %}
 
-    <section aria-labelledby="entry-heading">
-      <h2 id="entry-heading">Enter a reading</h2>
-      <p class="note">Manual entry only. <strong>Entered Meter Readings</strong> are actual, not projections (CON-03). No real-time monitoring; no OCR; no auto-fill.</p>
-      <form method="post" action="/readings" aria-label="Enter meter reading" enctype="multipart/form-data">
-        <p>
-          <label for="reading_value">Reading value <em>(required, numeric, not negative; entered meter reading)</em></label><br>
-          <input type="text" id="reading_value" name="reading_value" placeholder="e.g. 1085" required>
-        </p>
-        <p>
-          <label for="reading_date">Reading date <em>(required, YYYY-MM-DD; within cycle start–end)</em></label><br>
-          <input type="text" id="reading_date" name="reading_date" placeholder="2026-01-15" required>
-        </p>
-        <p>
-          <label for="meter_id">Meter ID <em>(optional if one baseline; must match a cycle meter)</em></label><br>
-          <input type="text" id="meter_id" name="meter_id" value="{{ active.meter_baselines[0].meter_id if active.meter_baselines else '' }}">
-        </p>
-        <p>
-          <label for="note">Note <em>(optional)</em></label><br>
-          <input type="text" id="note" name="note" placeholder="optional note">
-        </p>
-        <p>
-          <label for="bill_image">Optional bill image <em>(reference only; PNG/JPG/JPEG/WEBP; max 5 MB; no OCR/extraction/auto-fill)</em></label><br>
-          <input type="file" id="bill_image" name="bill_image" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp">
-          <small class="note">A bill image does NOT replace manually entered reading value or billing dates; it cannot auto-populate anything (EC-11, EC-42, BR-19, CON-05).</small>
-        </p>
-        <button type="submit">Add reading</button>
-      </form>
-      <p class="note">A <strong>reading lower than the previous accepted reading</strong> on the same meter + cycle will require confirmation / possible meter replacement in <strong>Slice 06</strong> (not in this slice); invalid readings are rejected and never overwrite accepted readings.</p>
-    </section>
+{% block content %}
+<header class="card">
+  <h1>Meter Readings</h1>
+  <p class="tagline">
+    Add the number your meter shows, see what you have used this cycle, and sort out
+    any reading that needs your confirmation. Readings are entered by hand — no live meter.
+  </p>
+</header>
 
-    <section aria-labelledby="consumption-heading">
-      <h2 id="consumption-heading">Actual cycle-to-date consumption</h2>
-      {% if consumption.status == "available" %}
-        <p><strong>{{ consumption.consumed_to_date }}</strong> units — <em>actual recorded consumption</em>, not a forecast (CON-03).</p>
-        <p class="note">latest reading {{ consumption.latest_reading_value }} on {{ consumption.latest_reading_date }} − opening baseline {{ consumption.opening_reading }} (meter <code>{{ consumption.meter_id }}</code>); readings: {{ consumption.reading_count }}. Not a projection.</p>
-      {% else %}
-        <p><strong>unavailable</strong> — {{ consumption.reason }}. No value is invented; not a forecast (D-19).</p>
-      {% endif %}
-    </section>
+<section class="notice" role="note">
+  <strong>How this works:</strong> Enter the reading value and the date you took it, then save.
+  Your saved readings update the usage total and the forecast automatically.
+</section>
+
+{% if active %}
+{% set c = active.cycle %}
+<p class="note">
+  Current cycle: <strong>{{ c.cycle_label or c.cycle_id }}</strong> — {{ c.start_date }} → {{ c.end_date }}.
+  <a href="/cycles">Change cycle</a>
+</p>
+
+<div class="summary-grid">
+  <section class="card" aria-labelledby="entry-heading">
+    <h2 id="entry-heading">Enter a Meter Reading</h2>
+    <p class="note"><strong>Entered Meter Readings</strong> are actual values, not a projection. No OCR or auto-fill.</p>
+    <form method="post" action="/readings" aria-label="Enter meter reading" enctype="multipart/form-data">
+      <div class="form-group">
+        <label for="reading_value">Reading value <em>(required)</em></label>
+        <input type="text" id="reading_value" name="reading_value" placeholder="e.g. 2310" required>
+      </div>
+      <div class="form-group">
+        <label for="reading_date">Reading date <em>(required)</em></label>
+        <input type="text" id="reading_date" name="reading_date" placeholder="YYYY-MM-DD" required>
+      </div>
+      <div class="form-group">
+        <label for="meter_id">Meter ID <em>(optional if there is only one meter)</em></label>
+        <input type="text" id="meter_id" name="meter_id" value="{{ active.meter_baselines[0].meter_id if active.meter_baselines else '' }}" placeholder="e.g. MTR-1">
+      </div>
+      <div class="form-group">
+        <label for="note">Note <em>(optional)</em></label>
+        <input type="text" id="note" name="note" placeholder="e.g. Weekly check">
+      </div>
+      <div class="form-group">
+        <label for="bill_image">Bill image <em>(optional, reference only)</em></label>
+        <input type="file" id="bill_image" name="bill_image" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp">
+        <small class="note">A photo never replaces the value or date, and nothing is read from it — no OCR or extraction.</small>
+      </div>
+      <button type="submit">Add reading</button>
+      <p class="note">Add a reading each time you check your meter. A lower value will ask for your confirmation first.</p>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="consumption-heading">
+    <h2 id="consumption-heading">Actual Cycle-to-Date Consumption</h2>
+    {% if consumption.status == "available" %}
+      <p class="metric"><strong>{{ consumption.consumed_to_date }}</strong> units</p>
+      <p><em>actual recorded consumption</em>, not a forecast.</p>
+      <p class="note">Latest reading {{ consumption.latest_reading_value }} on {{ consumption.latest_reading_date }} minus your opening reading {{ consumption.opening_reading }} (meter <code>{{ consumption.meter_id }}</code>). {{ consumption.reading_count }} readings counted.</p>
     {% else %}
-    <section aria-labelledby="nocycle-heading">
-      <h2 id="nocycle-heading">No active billing cycle</h2>
-      <p>Create a billing cycle + meter baseline first (<a href="/cycles">Billing Cycle Setup</a>); then enter readings. Nothing is invented.</p>
-    </section>
+      <p class="metric"><strong>unavailable</strong></p>
+      <p class="note">{{ consumption.reason }}. No value is invented; this is not a forecast.</p>
     {% endif %}
+    <p class="note">Based only on readings you have accepted this cycle.</p>
+  </section>
+</div>
+{% else %}
+<section class="card" aria-labelledby="nocycle-heading">
+  <h2 id="nocycle-heading">No active billing cycle</h2>
+  <p>Set up a billing cycle and meter baseline first (<a href="/cycles">Billing Cycle Setup</a>), then come back to add readings. No values are invented.</p>
+</section>
+{% endif %}
 
-    {% if pending %}
-    <section aria-labelledby="pending-heading" class="pending">
-      <h2 id="pending-heading">Pending confirmation — lower reading</h2>
-      <p class="note"><strong>Not accepted; no forecast update; actual consumption unchanged.</strong> A reading strictly lower than the previous accepted reading on the same meter + cycle is held pending. <strong>You must choose; nothing is auto-chosen:</strong> Correct Typo OR Confirm Meter Replacement. (BR-07(b), FR-05.3)</p>
-      {% for p in pending %}
-      <article class="pending-item">
-        <p>Pending reading <code>{{ p.reading_id }}</code>: value <strong>{{ p.reading_value }}</strong> on {{ p.reading_date }}, meter <code>{{ p.meter_id }}</code>, cycle <code>{{ p.cycle_id }}</code>. Status: {{ p.reading_status }}.</p>
-        <div class="choice">
-          <h3>1. Correct Typo</h3>
-          <form method="post" action="/readings/{{ p.reading_id }}/correct-typo">
-            <label>Corrected reading value <input type="text" name="corrected_value" required></label>
-            <label>Corrected date <input type="text" name="corrected_date" value="{{ p.reading_date }}"></label>
-            <button type="submit">Correct Typo (re-validate)</button>
-          </form>
-        </div>
-        <div class="choice">
-          <h3>2. Confirm Meter Replacement</h3>
-          <form method="post" action="/readings/{{ p.reading_id }}/confirm-replacement">
-            <label>Replacement date <input type="text" name="replacement_date" placeholder="YYYY-MM-DD" required></label>
-            <label>New meter ID <input type="text" name="new_meter_id" required></label>
-            <label>Opening reading on new meter <input type="text" name="opening_reading" required></label>
-            <button type="submit">Confirm Meter Replacement</button>
-          </form>
-          <p class="note">Separate baseline; old-meter readings preserved; no cross-meter subtraction (BR-10). Replacement date + new meter + opening reading required; nothing invented.</p>
-        </div>
-      </article>
-      {% endfor %}
-    </section>
-    {% endif %}
+{% if pending %}
+<section class="card warning-banner" aria-labelledby="pending-heading">
+  <h2 id="pending-heading">Check this lower reading</h2>
+  <p>
+    <strong>Not accepted; no forecast update; actual consumption unchanged.</strong>
+    <strong>You must choose; nothing is auto-chosen:</strong> Correct Typo OR Confirm Meter Replacement.
+  </p>
+  {% for p in pending %}
+  <article class="card">
+    <p>Reading <code>{{ p.reading_id }}</code>: <strong>{{ p.reading_value }}</strong> on {{ p.reading_date }}, meter <code>{{ p.meter_id }}</code>, cycle <code>{{ p.cycle_id }}</code>. Status: {{ p.reading_status }}.</p>
+    <div class="summary-grid">
+      <div>
+        <h3>1. Correct Typo</h3>
+        <form method="post" action="/readings/{{ p.reading_id }}/correct-typo">
+          <div class="form-group">
+            <label>Corrected reading value</label>
+            <input type="text" name="corrected_value" placeholder="e.g. 2310" required>
+          </div>
+          <div class="form-group">
+            <label>Corrected date</label>
+            <input type="text" name="corrected_date" value="{{ p.reading_date }}" placeholder="YYYY-MM-DD">
+          </div>
+          <button type="submit">Correct Typo (re-validate)</button>
+        </form>
+        <p class="note">Use this if you typed the number wrong.</p>
+      </div>
+      <div>
+        <h3>2. Confirm Meter Replacement</h3>
+        <form method="post" action="/readings/{{ p.reading_id }}/confirm-replacement">
+          <div class="form-group">
+            <label>Replacement date</label>
+            <input type="text" name="replacement_date" placeholder="YYYY-MM-DD" required>
+          </div>
+          <div class="form-group">
+            <label>New meter ID</label>
+            <input type="text" name="new_meter_id" placeholder="e.g. MTR-2" required>
+          </div>
+          <div class="form-group">
+            <label>Opening reading on new meter</label>
+            <input type="text" name="opening_reading" placeholder="e.g. 0" required>
+          </div>
+          <button type="submit">Confirm Meter Replacement</button>
+        </form>
+        <p class="note">Use this if the meter really changed; old-meter readings stay in history.</p>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</section>
+{% endif %}
 
-    <section aria-labelledby="replacement-heading">
-      <h2 id="replacement-heading">Declare meter replacement</h2>
-      <form method="post" action="/meter-replacement" aria-label="Declare meter replacement">
-        <p class="note">Proactive replacement (EC-48), even when the new meter's reading is NOT lower. Separate baseline; old-meter history preserved; no cross-meter subtraction. Requires replacement date + new meter id + opening reading on new meter; nothing invented; nothing auto-chosen.</p>
-        <label>Replacement date <input type="text" name="replacement_date" placeholder="YYYY-MM-DD" required></label>
-        <label>New meter ID <input type="text" name="new_meter_id" required></label>
-        <label>Opening reading on new meter <input type="text" name="opening_reading" required></label>
-        <button type="submit">Declare Meter Replacement</button>
-      </form>
-    </section>
+<section class="card" aria-labelledby="replacement-heading">
+  <h2 id="replacement-heading">Declare meter replacement</h2>
+  <p class="note">Use this when the meter was changed — even if the new reading is not lower. The old meter's readings stay in history.</p>
+  <form method="post" action="/meter-replacement" aria-label="Declare meter replacement">
+    <div class="form-group">
+      <label for="replacement_date">Replacement date</label>
+      <input type="text" id="replacement_date" name="replacement_date" placeholder="YYYY-MM-DD" required>
+    </div>
+    <div class="form-group">
+      <label for="new_meter_id">New meter ID</label>
+      <input type="text" id="new_meter_id" name="new_meter_id" placeholder="e.g. MTR-2" required>
+    </div>
+    <div class="form-group">
+      <label for="opening_reading">Opening reading on new meter</label>
+      <input type="text" id="opening_reading" name="opening_reading" placeholder="e.g. 0" required>
+    </div>
+    <button type="submit">Declare Meter Replacement</button>
+    <p class="note">A separate baseline is used, so readings from different meters are never subtracted.</p>
+  </form>
+</section>
 
-    <section aria-labelledby="history-heading">
-      <h2 id="history-heading">Reading history — Entered Meter Readings</h2>
-      <p class="note">Accepted manual readings preserved with cycle + meter IDs; never overwritten; not projections (BR-21, CON-03, NFR-04).</p>
-      <table>
-        <caption>Entered Meter Readings</caption>
-        <thead><tr><th scope="col">Date</th><th scope="col">Value</th><th scope="col">Meter</th><th scope="col">Cycle</th><th scope="col">Note</th><th scope="col">Status</th><th scope="col">Reference bill image</th></tr></thead>
-        <tbody>
-          {% for r in history %}
-          <tr>
-            <td>{{ r.reading_date }}</td>
-            <td><strong>{{ r.reading_value }}</strong></td>
-            <td><code>{{ r.meter_id }}</code></td>
-            <td><code>{{ r.cycle_id }}</code></td>
-            <td>{{ r.note or "" }}</td>
-            <td>{{ r.reading_status }} · {{ r.value_label }}</td>
-            <td>
-              {% set atts = attachments_by_reading.get(r.reading_id, []) %}
-              {% if atts %}
-                {% for a in atts %}
-                  <a href="/attachments/{{ a.stored_filename }}" target="_blank" rel="noopener">view reference</a>
-                  <span class="note">({{ a.original_filename }}; reference-only; no OCR/extraction)</span>{% if not loop.last %}; {% endif %}
-                {% endfor %}
-              {% else %}—{% endif %}
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </section>
-
-    <section aria-labelledby="notices-heading">
-      <h2 id="notices-heading">Status &amp; constraints</h2>
-      <ul>
-        <li>Manual readings only; no smart-meter; no OCR; no real-time monitoring; no forecast in this slice; actual ≠ forecast (CON-03).</li>
-        <li>Reject missing / non-numeric / negative / invalid-date / out-of-cycle readings; prior valid readings remain untouched (BR-07(a), BR-21, EC-03, EC-06).</li>
-        <li>Actual cycle-to-date consumption owned by Reading Management (D-19); returns "unavailable" rather than inventing; not derived in UI/workflows.</li>
-        <li>One-way Reading → Baseline; no reverse; no auth; in-app only.</li>
-      </ul>
-    </section>
-  </main>
-  <footer><p>Slice 04. No domain logic in UI; coordination via application-workflows.</p></footer>
-</body>
-</html>
+<section class="card" aria-labelledby="history-heading">
+  <h2 id="history-heading">Reading history — Entered Meter Readings</h2>
+  <p class="note">Your accepted readings stay here with their cycle and meter details; they are never overwritten.</p>
+  <div class="table-wrap table-wrapper">
+    <table>
+      <caption>Entered Meter Readings</caption>
+      <thead><tr><th scope="col">Date</th><th scope="col">Value</th><th scope="col">Meter</th><th scope="col">Cycle</th><th scope="col">Note</th><th scope="col">Status</th><th scope="col">Reference bill image</th></tr></thead>
+      <tbody>
+        {% for r in history %}
+        <tr>
+          <td>{{ r.reading_date }}</td>
+          <td><strong>{{ r.reading_value }}</strong></td>
+          <td><code>{{ r.meter_id }}</code></td>
+          <td><code>{{ r.cycle_id }}</code></td>
+          <td>{{ r.note or "" }}</td>
+          <td>{{ r.reading_status }} · {{ r.value_label }}</td>
+          <td>
+            {% set atts = attachments_by_reading.get(r.reading_id, []) %}
+            {% if atts %}
+              {% for a in atts %}
+                <a href="/attachments/{{ a.stored_filename }}" target="_blank" rel="noopener">view reference</a>
+                <span class="note">({{ a.original_filename }}; reference-only)</span>{% if not loop.last %}; {% endif %}
+              {% endfor %}
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
