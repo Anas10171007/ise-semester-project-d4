@@ -23,7 +23,7 @@
 
 {% if billing.explanation_allowed %}
 <section class="card" aria-labelledby="verified-heading">
-  <h2 id="verified-heading">Verified applicable tariff</h2>
+  <h2 id="verified-heading">Verified tariff (if any)</h2>
   <p>{{ billing.disclosure }}</p>
   <p>Source: {{ billing.source_reference }}; verified at: {{ billing.verified_at }}; scope: {{ billing.scope_caveat }}.</p>
   <div class="table-wrap table-wrapper">
@@ -40,8 +40,9 @@
 </section>
 {% else %}
 <section class="card notice warning" aria-labelledby="unverified-heading">
-  <h2 id="unverified-heading">Billing information unverified / unavailable</h2>
-  <p>{{ billing.disclosure }}</p>
+  <h2 id="unverified-heading">Verified tariff (if any)</h2>
+  <p>No verified tariff details for this provider yet. Forecasting still works without it.</p>
+  <p class="note">{{ billing.disclosure }}</p>
 </section>
 {% endif %}
 

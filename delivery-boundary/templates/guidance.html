@@ -14,6 +14,8 @@
   <strong>How this works:</strong> Guidance appears only with an active warning, never changes your forecast or confidence, and is non-prescriptive with no guaranteed savings and no appliance control.
 </section>
 
+<p class="form-hint">Guidance appears only when a threshold warning is triggered.</p>
+
 {% if guidance.guidance_triggered %}
 <section class="card" aria-labelledby="g-heading">
   <h2 id="g-heading">Guidance with an active warning</h2>
@@ -27,7 +29,7 @@
 {% else %}
 <section class="card" aria-labelledby="no-guidance-heading">
   <h2 id="no-guidance-heading">No active warning</h2>
-  <p>Guidance appears when a threshold warning is triggered. None is active right now.</p>
+  <p>No active warning right now.</p>
   <p class="note">You can review your <a href="/thresholds">thresholds and warnings</a> at any time.</p>
 </section>
 {% endif %}
