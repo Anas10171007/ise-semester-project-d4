@@ -21,6 +21,12 @@
   Current cycle: <strong>{{ c.cycle_label or c.cycle_id }}</strong> — {{ c.start_date }} → {{ c.end_date }}.
   <a href="/cycles">Change cycle</a>
 </p>
+<p class="note">
+  Meter baselines:
+  {% for b in active.meter_baselines %}
+    <code>{{ b.meter_id }}</code> opening <strong>{{ b.opening_reading }}</strong> (entered, not a projection) on {{ b.baseline_date }}{% if not loop.last %}; {% endif %}
+  {% endfor %}.
+</p>
 
 <div class="summary-grid">
   <section class="card" aria-labelledby="entry-heading">
@@ -29,19 +35,20 @@
     <form method="post" action="/readings" aria-label="Enter meter reading" enctype="multipart/form-data">
       <div class="form-group">
         <label for="reading_value">Reading value <em>(required)</em></label>
-        <input type="text" id="reading_value" name="reading_value" placeholder="e.g. 2310" required>
+        <input type="text" id="reading_value" name="reading_value" placeholder="Your meter reading" required>
       </div>
       <div class="form-group">
         <label for="reading_date">Reading date <em>(required)</em></label>
-        <input type="text" id="reading_date" name="reading_date" placeholder="YYYY-MM-DD" required>
+        <input type="text" id="reading_date" name="reading_date" placeholder="DD-MM-YYYY" required>
+        <small class="form-hint">Type the date as YYYY-MM-DD, for example 2026-01-15.</small>
       </div>
       <div class="form-group">
         <label for="meter_id">Meter ID <em>(optional if there is only one meter)</em></label>
-        <input type="text" id="meter_id" name="meter_id" value="{{ active.meter_baselines[0].meter_id if active.meter_baselines else '' }}" placeholder="e.g. MTR-1">
+        <input type="text" id="meter_id" name="meter_id" value="{{ active.meter_baselines[0].meter_id if active.meter_baselines else '' }}" placeholder="MTR-1">
       </div>
       <div class="form-group">
         <label for="note">Note <em>(optional)</em></label>
-        <input type="text" id="note" name="note" placeholder="e.g. Weekly check">
+        <input type="text" id="note" name="note" placeholder="Optional note">
       </div>
       <input type="file" name="bill_image" hidden>
       <button type="submit">Add reading</button>
@@ -85,7 +92,7 @@
         <form method="post" action="/readings/{{ p.reading_id }}/correct-typo">
           <div class="form-group">
             <label>Corrected reading value</label>
-            <input type="text" name="corrected_value" placeholder="e.g. 2310" required>
+            <input type="text" name="corrected_value" placeholder="Your meter reading" required>
           </div>
           <div class="form-group">
             <label>Corrected date</label>
@@ -104,7 +111,7 @@
           </div>
           <div class="form-group">
             <label>New meter ID</label>
-            <input type="text" name="new_meter_id" placeholder="e.g. MTR-2" required>
+            <input type="text" name="new_meter_id" placeholder="MTR-1" required>
           </div>
           <div class="form-group">
             <label>Opening reading on new meter</label>
@@ -130,7 +137,7 @@
     </div>
     <div class="form-group">
       <label for="new_meter_id">New meter ID</label>
-      <input type="text" id="new_meter_id" name="new_meter_id" placeholder="e.g. MTR-2" required>
+      <input type="text" id="new_meter_id" name="new_meter_id" placeholder="MTR-1" required>
     </div>
     <div class="form-group">
       <label for="opening_reading">Opening reading on new meter</label>
