@@ -19,7 +19,7 @@
   <form method="post" action="/target">
     <div class="form-group">
       <label for="monthly_target">Monthly target</label>
-      <input type="text" id="monthly_target" name="monthly_target" value="{{ target if target is not none else '' }}" placeholder="e.g. 180.5">
+      <input type="text" id="monthly_target" name="monthly_target" value="{{ target if target is not none else '' }}" placeholder="Your monthly goal">
       <small class="note">Above 0, below 200, up to one decimal. This is not the mandatory 200-unit threshold.</small>
     </div>
     <button type="submit">Save target</button>
