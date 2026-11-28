@@ -1,0 +1,58 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monthly Consumption Report</title>
+<link rel="stylesheet" href="/static/styles.css">
+<style>
+  @media print {
+    nav, .no-print, footer { display: none !important; }
+    body { max-width: none; padding: 0; }
+    a { color: inherit; text-decoration: none; }
+    .page-break { page-break-before: always; }
+  }
+  .report { max-width: 60rem; }
+  .report table { border-collapse: collapse; width: 100%; margin: .75rem 0; }
+  .report th, .report td { border: 1px solid #999; padding: .4rem .6rem; text-align: left; }
+  .actual { border-left: 4px solid #2a7; }
+  .forecast { border-left: 4px solid #37c; background: #f4f8ff; }
+  .label { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: #555; }
+</style></head>
+<body><header><h1>Monthly Electricity Consumption Report</h1>
+<p class="slice-status">Slice 14 — printable; on-demand; not stored; actual vs forecast distinct; estimate not actual. No domain logic in this view.</p>
+<nav class="no-print" aria-label="Primary"><a href="/">Dashboard</a></nav></header>
+<main id="main" class="report">
+  {% set c = report.cycle %} {% set a = report.actual %} {% set d = report.cycle_to_cycle_delta %} {% set f = report.forecast %}
+  <button type="button" class="no-print" onclick="window.print()">Print Report</button>
+
+  <section aria-labelledby="cycle-heading"><h2 id="cycle-heading">Billing cycle</h2>
+    <table><tbody>
+      <tr><th scope="row">Cycle label</th><td>{{ c.cycle_label or c.cycle_id }}</td></tr>
+      <tr><th scope="row">Cycle dates</th><td>{{ c.start_date }} → {{ c.end_date }}</td></tr>
+      <tr><th scope="row">Status</th><td>{{ c.status }}{% if c.is_active_today %}; active{% endif %}</td></tr>
+    </tbody></table>
+  </section>
+
+  <section aria-labelledby="actual-heading" class="actual"><h2 id="actual-heading">Actual recorded consumption</h2>
+    {% if a.status == "available" %}
+    <p><strong>{{ a.consumed_to_date }} units</strong>{% if a.to_date %} <em>(to date)</em>{% endif %} — <span class="label">actual recorded, not forecast</span></p>
+    {% else %}<p><strong>not available</strong>{% if a.reason %} — {{ a.reason }}{% endif %}. No actual invented.</p>{% endif %}
+  </section>
+
+  <section aria-labelledby="compare-heading" class="actual"><h2 id="compare-heading">Comparison with previous billing cycle (actual vs actual)</h2>
+    {% if d.status == "available" %}
+    <p><strong>{{ d.delta_units }} units</strong> vs. previous cycle <span class="label">actual vs actual (difference in units)</span></p>
+    <p class="note">this cycle actual {{ d.current_actual }} − previous cycle actual {{ d.previous_actual }}; no forecast used.</p>
+    {% else %}<p><strong>not available</strong> — {{ d.reason }}. No comparison invented.</p>{% endif %}
+  </section>
+
+  <section aria-labelledby="forecast-heading" class="forecast"><h2 id="forecast-heading">Forecast estimate (not actual)</h2>
+    {% if f %}
+    <p><strong>{{ f.end_of_cycle_forecast }} units</strong> <em>({{ f.label }})</em>{% if f.to_date_label %} <em>to date</em>{% endif %}</p>
+    <p>Confidence: <strong>{{ f.confidence }}</strong>; generated: <strong>{{ f.generated_at }}</strong>; <span class="label">estimate; not actual; not guaranteed</span></p>
+    {% else %}<p><strong>not available</strong> — no current forecast at generation; no number invented.</p>{% endif %}
+    <p class="note">Clearly separate from actual recorded consumption; forecast not used for actual vs actual comparison.</p>
+  </section>
+
+  <section aria-labelledby="notes-heading"><h2 id="notes-heading">Notes</h2><ul>
+    <li>Actual recorded consumption distinguished from forecast estimate (CON-03); forecast labeled estimate + confidence + generated timestamp (D-25).</li>
+    <li>Comparison actual vs previous actual in units (D-23/D-26); "not available" with reason if previous unavailable / no prior cycle (D-24); no invented.</li>
+    <li>Generated on demand; not stored; print-ready; printed through your device; no PDF/file format (D-27/D-30); no DB writes.</li></ul></section>
+</main><footer class="no-print"><p>Slice 14.</p></footer></body></html>

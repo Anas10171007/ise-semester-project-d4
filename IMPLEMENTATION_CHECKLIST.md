@@ -197,7 +197,7 @@ Next Checkmark to Execute After Approval:
     - *Functional:* Create 2 cycles with readings and replaced forecasts -> download CSV -> verify exact 5 columns, empty fields where N/A, historical forecasts present, and active current forecast excluded (`AC-16.1`, `AC-16.3`, `AC-16.4`).
     - *Negative:* Compare row counts and checksums of all SQLite tables before and after export to prove zero mutation (`AC-16.2`); test export when history is empty (returns valid CSV header row without crashing).
 
-- [ ] **Slice 14: On-Demand Printable Monthly Consumption Report (`FR-18`, `D-23`–`D-27`, `D-30`, `AC-18`, `G-15`)**
+- [x] **Slice 14: On-Demand Printable Monthly Consumption Report (`FR-18`, `D-23`–`D-27`, `D-30`, `AC-18`, `G-15`)**
   - **Scope & Deliverables:**
     - Implement cycle-to-cycle actual consumption difference calculation in `Reading Management`'s published interface (`D-23`, `D-26`): compare the report cycle's actual recorded consumption against the immediately preceding cycle's actual recorded consumption (actual vs. actual in units), returning `"not available"` with a clear reason if either cycle lacks defensible actual consumption or no prior cycle exists (`D-24`).
     - Coordinate report composition in `application-workflows/` pulling cycle dates (`Baseline Management`), actual consumption & cycle-to-cycle delta (`Reading Management`), and current forecast (`Forecasting Engine`, labeled as **Estimate** with confidence level and generation timestamp per `D-25`, plus `"to date"` label if the cycle is still active per `D-23`).

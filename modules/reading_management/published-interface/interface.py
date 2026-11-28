@@ -438,6 +438,38 @@ def get_target_progress(
     }
 
 
+def get_cycle_to_cycle_delta(
+    connection: sqlite3.Connection,
+    *,
+    cycle_id: str,
+    meter_id: str | None = None,
+    previous_cycle_id: str | None = None,
+) -> dict:
+    """FR-18/D-23/D-24/D-26: cycle-to-cycle ACTUAL consumption difference (units), Reading Management-owned, read-only.
+
+    Compare report cycle's actual recorded consumption vs immediately preceding
+    cycle's actual recorded consumption (actual vs actual; NOT forecasts; D-19).
+    Returns `"not available"` + reason if either cycle lacks defensible actual
+    consumption OR no prior cycle. `previous_cycle_id` resolved by caller
+    (Baseline) else this needs explicit. no invented. (which meter...) 
+    """
+
+    current = get_actual_cycle_to_date_consumption(connection, cycle_id=cycle_id, meter_id=meter_id)
+    if current.get("status") != "available" or current.get("consumed_to_date") is None:
+        return {"status": "not available", "reason": f"report cycle {cycle_id} lacks defensible actual recorded consumption (D-19); no comparison invented",
+                "delta_units": None, "current_actual": None, "previous_actual": None, "is_forecast": False}
+    if previous_cycle_id is None:
+        return {"status": "not available", "reason": "no previous billing cycle; comparison not available", "delta_units": None,
+                "current_actual": current["consumed_to_date"], "previous_actual": None, "is_forecast": False}
+    previous = get_actual_cycle_to_date_consumption(connection, cycle_id=previous_cycle_id, meter_id=meter_id)
+    if previous.get("status") != "available" or previous.get("consumed_to_date") is None:
+        return {"status": "not available", "reason": f"previous cycle {previous_cycle_id} lacks defensible actual recorded consumption; no comparison invented",
+                "delta_units": None, "current_actual": current["consumed_to_date"], "previous_actual": None, "is_forecast": False}
+    delta = float(current["consumed_to_date"]) - float(previous["consumed_to_date"])
+    return {"status": "available", "delta_units": delta, "current_actual": current["consumed_to_date"], "previous_actual": previous["consumed_to_date"],
+            "previous_cycle_id": previous_cycle_id, "is_forecast": False, "actual_vs_actual": True}
+
+
 def status() -> dict:
     """Report in-process wiring status. Contains no domain data."""
 

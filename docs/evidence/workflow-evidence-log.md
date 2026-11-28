@@ -391,4 +391,28 @@ Append-only log. One entry per completed slice. Records slice ID, requirements, 
   - `python -m pytest tests/slice_13 -v` -> **11 passed**. exact header; 5cols; reading+historical; empty N/A no zero; all history no filter current excluded; billing_cycle; **AC-16.2 zero mutation counts+checksums+identical; no file; no FE;** empty header; UI text/csv + attachment + button. Conformance PASS.
   - Real uvicorn boot + httpx + sqlite3 (clean DB): `SERVER_READY=True`, `CSV_200=True`, `text/csv`, `attachment; filename=history.csv`, `HEADER=[...]`, `NCOLS=True`, `READINGS=3`, `HIST_FORECASTS=1`, `ZERO_MUTATION=True`, `CURRENT_EXCLUDED`, `BUTTON=True`, `ROOT_200=True`. PASS.
 - **Not run / not claimed:** no printable report (Slice 14); no NFR; no acceptance-test execution; no human usability test; G-13 not claimed closed beyond slice.
-- **Next:** Slice 14 (human-authorized)."
+- **Next:** Slice 14 (human-authorized).
+
+---
+
+## Slice 13 — Human review: ACCEPTED
+
+- **Date:** 2026-11-28
+- **Decision (human):** Slice 13 ACCEPTED. On-demand read-only CSV export, D-20/D-21/D-22/D-27, AC-16, no mutation, no current, no range filter, no Forecasting-Engine dep, `text/csv` + attachment, button, tests, living artifacts (plan-v13.md + this log) confirmed. No open question resolved; no test claimed beyond retained outputs.
+- **Next:** Slice 14 (human-authorized).
+
+---
+
+## Slice 14 — On-Demand Printable Monthly Consumption Report (`FR-18`, `D-23`–`D-27`, `D-30`, `AC-18`, `G-15`)
+
+- **Slice ID:** 14
+- **Mode:** AFK (single slice; human review required before Slice 15; no interactive clarification; nothing silently resolved).
+- **Requirements / ADRs:** FR-18.1/18.2/18.3; D-23/D-24/D-25/D-26; D-19; D-27; D-30; AC-18.1/18.2/18.3/18.4/18.5/18.6/18.7; G-15; CON-03. ADR-001/002/003/004/006/007/008/**ADR-009 accepted**. **Read-only; on-demand; not stored; no DB writes; no new format; print-ready; printed through user's device; no PDF/file; actual vs actual + actual vs forecast distinct; no invented; `not available`; no NFR claimed; PRD not rewritten; PRD OQs remain open.**
+- **Plan snapshot:** `docs/plans/plan-v14.md` (v14).
+- **Architecture:** Reading-owned `get_cycle_to_cycle_delta`; app-workflows compose Baseline+Reading+Forecasting; `get_current_forecast` read-only (no recalc/no write); no cross-module internal; no reverse; no DB in delivery; no rules in workflows; `@media print`.
+- **Tests run (actual):**
+  - `python -m pytest -v` -> **PASS, 351 passed, 1 warning in ~23s** (Python 3.14.0, pytest 9.2.0). +10 slice-14. Warning = third-party StarletteDeprecationWarning (httpx2).
+  - `python -m pytest tests/slice_14 -v` -> **10 passed**. delta -65; not available; report 95 to-date + -65 + forecast separate + confidence + generated + to-date + dates; no current; **AC-18.4 zero DB writes**; first cycle not available + still generated; print-ready + `window.print()` + no PDF; conformance PASS.
+  - Real uvicorn boot + httpx + sqlite3 (clean DB; C1 160 + C2 95 + forecast): `SERVER_READY=True`, `REPORT_200=True`, `PRINT_READY=True`, `CYCLE_DATES=True`, `ACTUAL_95_TODATE=True`, `MINUS65=True`, `FORECAST_ESTIMATE=True`, `NO_PDF=True`, `ZERO_DB_WRITES=True`, `ROOT_200=True`. PASS.
+- **Not run / not claimed:** no NFR; no acceptance-test execution; no human usability test; G-15 not claimed closed beyond slice; nothing invented; PRD OQs open.
+- **Next:** Slice 15 (human-authorized)."

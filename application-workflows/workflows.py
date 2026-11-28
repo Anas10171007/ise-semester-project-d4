@@ -1174,6 +1174,88 @@ def get_target_progress(db_path: str | Path, *, cycle_id: str | None = None, met
     return {"target_set": True, "show_card": True, **progress, "label": "recorded to date"}
 
 
+# ---------------------------------------------------------------------------
+# Slice 14 — On-Demand Printable Monthly Consumption Report
+# (FR-18; D-23, D-24, D-25, D-26, D-27; D-30; AC-18; G-15)
+#
+# Cross-module COORDINATION ONLY through published interfaces (ADR-006).
+# READ-ONLY; generated on demand; NOT stored; no DB writes; no new format
+# (print-ready view; printed through user's device; no PDF). app-workflows pulls
+# cycle dates (Baseline), actual + cycle-to-cycle delta (Reading; D-19/D-23/
+# D-26), current forecast at generation (Forecasting; D-25 labeled Estimate +
+# confidence + generation timestamp; "to date" if active; D-23). actual vs
+# forecast distinct. no rules here; no invented. 
+# ---------------------------------------------------------------------------
+
+def get_monthly_report(db_path: str | Path, *, cycle_id: str | None = None, meter_id: str | None = None) -> dict:
+    db_path = Path(db_path)
+    initialize_application(db_path)
+    baseline = _baseline_module()
+    reading = _reading_module()
+    forecasting = _forecasting_module()
+    connection = _connect(db_path)
+    try:
+        cycles = baseline.list_cycles(connection)
+        active = baseline.get_active_cycle(connection)
+        cid = cycle_id or (active["cycle_id"] if active else None)
+        if cid is None:
+            raise ValueError("No billing cycle; cannot generate report; request baseline (EC-36).")
+        cycle = baseline.get_cycle(connection, cid)
+        if cycle is None:
+            raise ValueError(f"Unknown cycle {cid!r}.")
+
+        # immediately preceding cycle (ordered by start_date); previous actual via Reading
+        ordered = sorted(cycles, key=lambda c: (c["start_date"], c["created_at"]))
+        prev_id = None
+        for i, c in enumerate(ordered):
+            if c["cycle_id"] == cid and i > 0:
+                prev_id = ordered[i - 1]["cycle_id"]
+                break
+
+        meter = meter_id or None
+        actual = reading.get_actual_cycle_to_date_consumption(connection, cycle_id=cid, meter_id=meter)
+        delta = reading.get_cycle_to_cycle_delta(connection, cycle_id=cid, meter_id=meter, previous_cycle_id=prev_id)
+        timing = baseline.compute_cycle_timing(connection, cid)
+        is_active_today = timing["is_active_today"]
+        current_forecast = forecasting.get_current_forecast(connection, cycle_id=cid, meter_id=meter)
+    finally:
+        connection.close()
+
+    # read-only; no DB writes; nothing stored
+    forecast_view = None
+    if current_forecast is not None:
+        forecast_view = {
+            "end_of_cycle_forecast": current_forecast["end_of_cycle_forecast"],
+            "label": "Forecast Estimate",
+            "confidence": current_forecast["confidence"],
+            "generated_at": current_forecast["created_at"],          # generation timestamp
+            "is_forecast": True, "is_estimate": True, "is_actual": False,
+            "to_date_label": bool(is_active_today),                  # still-active cycle => "to date"
+            "note": "current forecast at generation; estimate; not actual; confidence; generated timestamp",
+        }
+
+    return {
+        "cycle": {
+            "cycle_id": cycle["cycle_id"], "cycle_label": cycle["cycle_label"],
+            "start_date": cycle["start_date"], "end_date": cycle["end_date"],
+            "is_active_today": is_active_today, "status": cycle["status"],
+        },
+        "previous_cycle_id": prev_id,
+        # ACTUAL recorded consumption (not forecast); "to date" if active
+        "actual": {
+            "status": actual.get("status"), "consumed_to_date": actual.get("consumed_to_date"),
+            "label": "actual recorded consumption", "is_forecast": False,
+            "to_date": bool(is_active_today), "reason": actual.get("reason"),
+        },
+        # actual vs actual cycle-to-cycle delta in units (D-23/D-24/D-26); "not available"
+        "cycle_to_cycle_delta": delta,
+        # current forecast at generation; separate; estimate; no conflation (D-25)
+        "forecast": forecast_view,
+        "actual_vs_forecast_distinct": True,
+        "no_db_writes": True, "generated_on_demand": True, "not_stored": True, "print_ready": True,
+    }
+
+
 def submit_reading_with_optional_image(
     db_path: str | Path,
     *,

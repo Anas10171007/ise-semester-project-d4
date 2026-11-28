@@ -444,6 +444,19 @@ def export_history_csv_route() -> "Response":
     )
 
 
+# ---------------------------------------------------------------------------
+# Slice 14 — On-Demand Printable Monthly Consumption Report (FR-18; D-23–D-27;
+# D-30; AC-18). Presentation ONLY; read-only; no domain rules; no DB writes;
+# generated on demand; not stored; print-ready @media print; Print Report ->
+# window.print(); no PDF/file; actual vs forecast distinct; no invented.
+# ---------------------------------------------------------------------------
+
+@app.get("/reports/monthly", response_class=HTMLResponse)
+def monthly_report_page(request: Request, cycle_id: str | None = None) -> HTMLResponse:
+    report = workflows.get_monthly_report(_db_path(), cycle_id=cycle_id)
+    return templates.TemplateResponse(request, "monthly_report.html", {"report": report})
+
+
 @app.post("/meter-replacement")
 async def declare_replacement_route(request: Request) -> RedirectResponse:
     """Proactive Declare Meter Replacement (EC-48), even when reading not lower. Separate baseline. No domain logic."""
