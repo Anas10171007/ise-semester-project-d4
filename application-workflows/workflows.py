@@ -143,7 +143,7 @@ def get_root_dashboard_state(db_path: str | Path) -> dict:
 
     return {
         "title": "Household Electricity Consumption Forecasting Application",
-        "slice": "Slice 10 — + appliances + separate what-if scenarios (scenario-only); no verified tariffs/guidance yet",
+        "slice": "Slice 12 — + household-owned monthly target + actual progress; no new module",
         "architecture": "Modular Monolith (ADR-001); 10 domain modules; in-process published interfaces (ADR-004)",
         "module_count": len(modules_view),
         "modules": modules_view,
@@ -1114,6 +1114,64 @@ def get_billing_explanation(db_path: str | Path, *, provider_id: str | None = No
         return _billing_module().get_billing_explanation(conn, provider_id=provider_id)
     finally:
         conn.close()
+
+
+# ---------------------------------------------------------------------------
+# Slice 12 — Monthly Electricity Consumption Target & Actual Progress Tracker
+# (FR-17; ASR-12; D-16/D-17/D-18; D-19; D-28; D-29; AC-17; G-14)
+#
+# Cross-module COORDINATION ONLY through published interfaces (ADR-006).
+# **Household Management owns target (D-16; NOT Threshold); Reading Management
+# provides progress arithmetic (D-28); app-workflows composes (D-16 note);**
+# progress uses ACTUAL recorded consumption current cycle, NEVER forecasts;
+# no target-based alerts; no change to mandatory 200 / configured thresholds /
+# warning states / forecasts; no history; no scheduler. no domain rules here.
+# ---------------------------------------------------------------------------
+
+def set_monthly_target(db_path: str | Path, value) -> dict:
+    """Create/edit target (D-17); D-29 validated by Household; no threshold/forecast/warning change."""
+
+    db_path = Path(db_path); initialize_application(db_path); conn = _connect(db_path)
+    try:
+        with conn:
+            _household_module().set_monthly_target(conn, value)
+    finally:
+        conn.close()
+    return get_target_progress(db_path)
+
+
+def clear_monthly_target(db_path: str | Path) -> dict:
+    db_path = Path(db_path); initialize_application(db_path); conn = _connect(db_path)
+    try:
+        with conn:
+            _household_module().clear_monthly_target(conn)
+    finally:
+        conn.close()
+    return get_target_progress(db_path)
+
+
+def get_monthly_target(db_path: str | Path) -> float | None:
+    db_path = Path(db_path); initialize_application(db_path); conn = _connect(db_path)
+    try:
+        return _household_module().get_monthly_target(conn)
+    finally:
+        conn.close()
+
+
+def get_target_progress(db_path: str | Path, *, cycle_id: str | None = None, meter_id: str | None = None) -> dict:
+    """FR-17/D-28 progress; nothing shown if no target; actual only; app-workflows composes household target + reading progress."""
+
+    db_path = Path(db_path); initialize_application(db_path); conn = _connect(db_path)
+    try:
+        target = _household_module().get_monthly_target(conn)  # owned by Household (D-16)
+        if target is None:
+            return {"target_set": False, "show_card": False, "target": None, "note": "no target set; nothing shown", "no_alert": True}
+        if cycle_id is None:
+            cyc = _baseline_module().get_active_cycle(conn); cycle_id = cyc["cycle_id"] if cyc else None
+        progress = _reading_module().get_target_progress(conn, target=target, cycle_id=cycle_id, meter_id=meter_id)
+    finally:
+        conn.close()
+    return {"target_set": True, "show_card": True, **progress, "label": "recorded to date"}
 
 
 def submit_reading_with_optional_image(

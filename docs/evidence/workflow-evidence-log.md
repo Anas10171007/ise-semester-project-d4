@@ -339,4 +339,32 @@ Append-only log. One entry per completed slice. Records slice ID, requirements, 
     - **EC-45 provider change clears old; old not applied new; history not rewritten;** forecasting independent; UI. Conformance PASS.
   - Not run / not claimed: no NFR; no acceptance-test execution; no human usability test; no shipped verified provider tariff facts; nothing invented; PRD OQs open.
 - **Conflict / honesty flagged (not silently resolved):** checklist verified IESCO/LESCO shipped dataset vs PRD OQ-01/02/13 + OQ-08 open + no invented facts + ratified ADR-009; mechanism + honest unverified + test-inserted provenance; official source + team required.
-- **Next:** Slice 12 (human-authorized)."
+- **Next:** Slice 12 (human-authorized).
+
+---
+
+## Slice 11 — Human review: ACCEPTED + billing resolution confirmed
+
+- **Date:** 2026-11-28
+- **Decision (human):** Slice 11 ACCEPTED. Guidance Management (stateless, non-prescriptive, no persistence), verified-only Billing Information, disclosure, EC-45, no invented facts, no claims, UI, tests, living artifacts (plan-v11.md + this log) confirmed.
+- **Billing resolution (team-confirmed):** **do NOT ship fabricated or unverified tariff numbers while OQ-01, OQ-02, OQ-08, and OQ-13 remain open;** keep **provenance-backed verified-tariff mechanism + honest unverified disclosure;** no universal coverage; no guaranteed bill/protected-status/recovery; no invented provider facts; no external tariff service; forecasting independent. PRD not rewritten.
+- **Next:** Slice 12 (human-authorized).
+
+---
+
+## Slice 12 — Monthly Electricity Consumption Target & Actual Progress Tracker (`FR-17`, `ASR-12`, `D-16`–`D-19`, `D-28`, `D-29`, `AC-17`, `G-14`)
+
+- **Slice ID:** 12
+- **Mode:** AFK (single slice; human review required before Slice 13; no interactive clarification; nothing silently resolved).
+- **Requirements / ADRs:** FR-17.1/17.2/17.3; ASR-12; D-16/D-17/D-18; D-19; D-28; D-29; AC-17 (AC-17.1–17.9); G-14. ADR-001/002/003/004/006/007/008/**ADR-009 accepted**. **Household owns target (D-16; NOT Threshold); Reading provides progress (D-28); actual current cycle never forecast; no target-based alerts; no change mandatory-200/configured/warnings/forecast; no history; no scheduler; no invented; no NFR claimed; PRD not rewritten; PRD OQs remain open.**
+- **Plan snapshot:** `docs/plans/plan-v12.md` (v12).
+- **Architecture:** `household_profile.monthly_target`; app-workflows compose; no cross-module internal; no reverse; no DB in delivery; no rules in workflows; no threshold writes.
+- **Tests run (actual):**
+  - `python -m pytest -v` -> **PASS, 330 passed, 1 warning in ~42s** (Python 3.14.0, pytest 9.2.0). +43 slice-12. Warning = third-party StarletteDeprecationWarning (httpx2).
+  - `python -m pytest tests/slice_12 -v` -> **43 passed**.
+    - ownership household not threshold; D-17 create/edit/remove; D-18 carry-forward no history; D-29 reject 0/neg/200/2dec/blank/non-numeric accept 0.1/199.9/180.5; target distinct 200; 
+    - **gate 180.5 + readings 90.25 -> 90.25/180.5 remaining 90.25 50.0% recorded to date;** forecast change progress unchanged; no-recorded; no target; remaining max0; percent; 
+    - **AC-17.9 exceed 185->remaining 0 no alert; at target;** AC-17.4; ASR-12 no effect on 200/thresholds/warnings/forecast; no target-based; UI. Conformance PASS.
+  - Real uvicorn boot + httpx + sqlite3 (clean DB): `SERVER_READY=True`, `TARGET_200=True`, `RECORDED_TO_DATE=True`, `CONSUMED_TARGET=True`, `REMAINING=True`, `PERCENT=True`, `NO_ALERT=True`, `INVALID_TARGET_400=True`, `HOUSEHOLD_TARGET=180.5`, `THRESHOLDS=[150,170,190,200]`, `WARN_COUNT=0`, `ROOT_200=True`; clean uvicorn. PASS.
+- **Not run / not claimed:** no CSV (Slice 13); no printable report (Slice 14); no NFR; no acceptance-test execution; no human usability test; G-14 not claimed closed beyond slice; nothing invented; PRD OQs open.
+- **Next:** Slice 13 (human-authorized)."

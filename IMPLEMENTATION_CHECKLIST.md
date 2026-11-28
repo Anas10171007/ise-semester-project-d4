@@ -178,7 +178,7 @@ Next Checkmark to Execute After Approval:
 
 ### Phase 5: TA-Provided Requirements (`FR-16`, `FR-17`, `FR-18`)
 
-- [ ] **Slice 12: Monthly Electricity Consumption Target & Actual Progress Tracker (`FR-17`, `ASR-12`, `D-16`–`D-19`, `D-28`, `D-29`, `AC-17`, `G-14`)**
+- [x] **Slice 12: Monthly Electricity Consumption Target & Actual Progress Tracker (`FR-17`, `ASR-12`, `D-16`–`D-19`, `D-28`, `D-29`, `AC-17`, `G-14`)**
   - **Scope & Deliverables:**
     - Store the user's monthly consumption target inside `Household Management` (`D-16` — never in `Threshold Management`), supporting create, edit, and remove at any time (`D-17`) and automatic carry-forward across billing cycles with no historical target log (`D-18`).
     - Enforce `D-29` validation: strictly `> 0` and `< 200`, max `1` decimal place (reject `0`, negatives, `>= 200`, or `2+` decimals with a clear explanation).

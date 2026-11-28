@@ -64,6 +64,24 @@ def set_household_label(connection: sqlite3.Connection, household_label: str | N
     return _repo.set_household_label(connection, household_label)
 
 
+def get_monthly_target(connection: sqlite3.Connection) -> float | None:
+    """FR-17 monthly target owned by Household Management (D-16); not Threshold; None if unset."""
+
+    return _repo.get_monthly_target(connection)
+
+
+def set_monthly_target(connection: sqlite3.Connection, value) -> dict:
+    """Create/edit monthly target (D-17); validate D-29 (>0,<200,<=1 decimal); persists across cycles (D-18); no history; no threshold/forecast/warning change."""
+
+    return _repo.set_monthly_target(connection, value)
+
+
+def clear_monthly_target(connection: sqlite3.Connection) -> dict:
+    """Remove monthly target at any time (D-17); no history; nothing else changed."""
+
+    return _repo.clear_monthly_target(connection)
+
+
 def status() -> dict:
     """Report in-process wiring status. Contains no domain data."""
 

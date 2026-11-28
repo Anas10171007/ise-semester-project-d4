@@ -403,6 +403,41 @@ def submit_reading_with_optional_image(
     return result
 
 
+def get_target_progress(
+    connection: sqlite3.Connection,
+    *,
+    target,
+    cycle_id: str | None = None,
+    meter_id: str | None = None,
+) -> dict:
+    """FR-17/D-28 target progress from ACTUAL recorded consumption current cycle; never forecast. Reading Management provides arithmetic.
+
+    `consumed_to_date` actual (D-19); `remaining = max(0, target - consumed_to_date)`; `percent_used = consumed/target*100`;
+    at/past target remaining 0 + target reached/exceeded + no alert; no recorded consumption yet; `target` passed in (owned by
+    Household Management, not Reading); no invented; no target-based alerts; no forecast; no real-time. (No target -> caller hides.)
+    """
+
+    target_value = float(target)
+    actual = get_actual_cycle_to_date_consumption(connection, cycle_id=cycle_id, meter_id=meter_id)
+    base = {
+        "target": target_value, "value_label": "recorded to date", "is_forecast": False,
+        "target_reached_or_exceeded": False, "no_alert": True, "no_target_based_alerts": True, "real_time_monitoring": False,
+        "cycle_id": actual.get("cycle_id"), "meter_id": actual.get("meter_id"),
+    }
+    if actual.get("status") != "available" or actual.get("consumed_to_date") is None:
+        return {**base, "no_recorded_consumption_yet": True, "consumed_to_date": None, "remaining": None, "percent_used": None,
+                "note": "no recorded consumption yet", "reason": actual.get("reason")}
+    consumed = float(actual["consumed_to_date"])
+    remaining = max(0.0, target_value - consumed)
+    percent_used = (consumed / target_value) * 100.0
+    reached = consumed >= target_value
+    return {
+        **base, "no_recorded_consumption_yet": False, "consumed_to_date": consumed,
+        "remaining": remaining, "percent_used": percent_used, "target_reached_or_exceeded": reached,
+        "note": ("target reached or exceeded" if reached else "recorded to date"),
+    }
+
+
 def status() -> dict:
     """Report in-process wiring status. Contains no domain data."""
 

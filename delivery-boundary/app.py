@@ -398,6 +398,33 @@ def billing_page(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(request, "billing.html", {"settings": settings, "billing": billing})
 
 
+# ---------------------------------------------------------------------------
+# Slice 12 — Monthly Electricity Consumption Target & Actual Progress (FR-17)
+# Presentation ONLY; no domain rules; no DB; arithmetic owned by Reading;
+# target owned by Household (D-16; NOT Threshold); actual recorded only, never
+# forecast; no target-based alerts; no change to mandatory 200 / warnings.
+# ---------------------------------------------------------------------------
+
+@app.get("/target", response_class=HTMLResponse)
+def target_page(request: Request) -> HTMLResponse:
+    """Target Progress card labeled Recorded to Date; hidden when no target; no alerts."""
+    progress = workflows.get_target_progress(_db_path())
+    return templates.TemplateResponse(request, "target.html", {"progress": progress, "target": workflows.get_monthly_target(_db_path())})
+
+
+@app.post("/target")
+async def set_target_route(request: Request) -> RedirectResponse:
+    form = parse_qs((await request.body()).decode("utf-8"), keep_blank_values=True)
+    workflows.set_monthly_target(_db_path(), _first(form, "monthly_target"))
+    return RedirectResponse(url="/target", status_code=303)
+
+
+@app.post("/target/clear")
+async def clear_target_route() -> RedirectResponse:
+    workflows.clear_monthly_target(_db_path())
+    return RedirectResponse(url="/target", status_code=303)
+
+
 @app.post("/meter-replacement")
 async def declare_replacement_route(request: Request) -> RedirectResponse:
     """Proactive Declare Meter Replacement (EC-48), even when reading not lower. Separate baseline. No domain logic."""

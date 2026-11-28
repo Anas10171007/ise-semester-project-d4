@@ -20,7 +20,7 @@ Household-level information and context; the monthly consumption target value (D
 ## Persistence
 - One shared SQLite DB, logical module ownership; module-prefixed tables.
 - Slice 02 owns `household_profile`. `initialize_schema(connection)` implemented (idempotent).
-- Monthly target (D-16) added in Slice 12; not present in Slice 02.
+- **Slice 12:** owns `monthly_target` (D-16; FR-17; ASR-12; NOT Threshold); create/edit/remove (D-17); persists across cycles no history (D-18); D-29 >0 & <200 & <=1 decimal; no effect on forecasts/thresholds/warnings/200; no target-based alerts; progress arithmetic owned by Reading (D-28).
 
 ## Open questions preserved
 OQ-22 (common household fields) and OQ-10 remain in PRD; no fields invented beyond slice scope; ADR-009 ratified working decisions used only as recorded.

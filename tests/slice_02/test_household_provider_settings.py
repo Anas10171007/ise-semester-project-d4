@@ -137,7 +137,8 @@ def test_saved_common_details_prepopulate_new_cycle(db_path: Path):
 def test_household_stores_no_reading_or_billing_data(conn):
     household.set_household_label(conn, "Home")
     cols = [r[1] for r in conn.execute("PRAGMA table_info(household_profile)").fetchall()]
-    assert set(cols) == {"household_id", "household_label", "created_at", "updated_at"}
+    assert {"household_id", "household_label", "created_at", "updated_at"} <= set(cols)
+    # no reading/billing data; `monthly_target` (FR-17/D-16) added Slice 12, separate from readings + thresholds
     for forbidden in ("reading", "reading_value", "reading_date", "start_date", "end_date", "opening_reading", "meter_id"):
         assert forbidden not in cols
 
@@ -268,12 +269,13 @@ def test_billing_does_not_own_household_label(conn):
 
 
 def test_monthly_target_not_added_in_slice02(conn):
-    # FR-17/D-16 target is Slice 12 (Household-owned); NOT created here.
+    # FR-17/D-16 target is Slice 12 (Household-owned, NOT Threshold); Slice 02 itself does not create it.
     household.set_household_label(conn, "Home")
-    cols = [r[1] for r in conn.execute("PRAGMA table_info(household_profile)").fetchall()]
-    assert not any("target" in c for c in cols)
+    # target is household-level, NOT in Threshold Management tables
     tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
-    assert not any("target" in t for t in tables)
+    assert not any("target" in t and t.startswith("threshold") for t in tables)
+    # no monthly target SET in slice 2 (unset until Slice 12)
+    assert household.get_monthly_target(conn) is None
 
 
 # ---------- strict vertical slice: UI -> workflows -> published -> SQLite ----------
