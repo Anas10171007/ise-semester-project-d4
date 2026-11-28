@@ -443,6 +443,43 @@ footer {
 
 footer p { margin: .35rem 0; }
 
+/* ---------- Forecast page refinements ---------- */
+
+.metric.forecast-hero {
+  font-size: 2.75rem;
+  line-height: 1.05;
+  margin: .35rem 0 0;
+}
+
+.forecast-hero-label {
+  margin: .15rem 0 .6rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.forecast-estimate .quick-actions { margin-top: .35rem; }
+
+.row-hint {
+  display: block;
+  margin-top: .15rem;
+  font-size: .78rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.forecast-threshold.forecast-warning {
+  border-left: 4px solid var(--warn);
+  border-radius: 8px;
+  background: var(--warn-tint);
+  padding: .6rem .8rem;
+  color: var(--warn);
+}
+
+.freshness-actions { margin-top: .5rem; }
+
+.history-secondary h2 { font-size: 1rem; color: var(--muted); }
+.history-secondary { opacity: .92; }
+
 /* ---------- Small screens (e.g. 360px) ---------- */
 
 @media (max-width: 30rem) {
@@ -453,6 +490,9 @@ footer p { margin: .35rem 0; }
   .nav-link, .nav-more > summary { min-height: 38px; padding: .3rem .6rem; font-size: .82rem; }
   .nav-menu { position: static; width: 100%; min-width: 0; margin-top: .25rem; box-shadow: none; }
   .status-grid, .export-grid { grid-template-columns: 1fr; }
+  .metric.forecast-hero { font-size: 2.1rem; }
+  .forecast-estimate table th,
+  .forecast-estimate table td { min-width: 9.5rem; }
   .quick-actions .btn,
   .status-card .btn { width: 100%; }
   .metric { font-size: 1.4rem; }

@@ -18,26 +18,29 @@
 {% if result.status == "available" %}
 <section class="card forecast-estimate" aria-labelledby="forecast-heading">
   <h2 id="forecast-heading">Forecast Estimate</h2>
-  <p class="metric"><strong>{{ result.end_of_cycle_forecast }}</strong> units <em>(forecast estimate; not actual)</em></p>
+  <p class="metric forecast-hero"><strong>{{ result.end_of_cycle_forecast }}</strong> units</p>
+  <p class="forecast-hero-label">(forecast estimate; not actual)</p>
   <div class="quick-actions">
     <span class="badge">Confidence: {{ result.confidence }}</span>
+  </div>
+  <div class="quick-actions">
     <a class="btn btn-primary" href="/readings">+ Add New Reading</a>
   </div>
   <p class="note">Add more readings over the cycle to sharpen this estimate. A low confidence label never turns off a warning.</p>
-  <p class="note">Compared with the 200-unit threshold: <strong>{{ result.relation_to_200 }}</strong>. This is not real-time monitoring or a measured total.</p>
+  <p class="note forecast-threshold{% if result.relation_to_200 == 'at_or_above_200' %} forecast-warning{% endif %}">Compared with the 200-unit threshold: <strong>{{ result.relation_to_200 }}</strong>. This is not real-time monitoring or a measured total.</p>
   <div class="table-wrap table-wrapper">
     <table>
       <caption>Forecast inputs (transparent)</caption>
       <tbody>
         <tr><th scope="row">Cycle</th><td>{{ result.cycle_start_date }} → {{ result.cycle_end_date }}</td></tr>
         <tr><th scope="row">Meter</th><td><code>{{ result.meter_id }}</code></td></tr>
-        <tr><th scope="row">Actual cycle-to-date (recorded, not forecast)</th><td>{{ result.cycle_to_date_consumption }}</td></tr>
+        <tr><th scope="row">Actual cycle-to-date (recorded, not forecast)<small class="row-hint">Units you have actually recorded</small></th><td>{{ result.cycle_to_date_consumption }}</td></tr>
         <tr><th scope="row">Opening reading (entered)</th><td>{{ result.opening_reading }}</td></tr>
         <tr><th scope="row">Latest reading (entered)</th><td>{{ result.latest_reading_value }} on {{ result.latest_reading_date }}</td></tr>
         <tr><th scope="row">Readings counted</th><td>{{ result.reading_count }}</td></tr>
-        <tr><th scope="row">Observed daily rate</th><td>{{ result.observed_daily_rate }}</td></tr>
-        <tr><th scope="row">Remaining days</th><td>{{ result.remaining_days }}</td></tr>
-        <tr><th scope="row">Elapsed days</th><td>{{ result.elapsed_days }}</td></tr>
+        <tr><th scope="row">Observed daily rate<small class="row-hint">Average units used per day so far</small></th><td>{{ result.observed_daily_rate }}</td></tr>
+        <tr><th scope="row">Remaining days<small class="row-hint">Days left in this cycle</small></th><td>{{ result.remaining_days }}</td></tr>
+        <tr><th scope="row">Elapsed days<small class="row-hint">Days passed in this cycle</small></th><td>{{ result.elapsed_days }}</td></tr>
       </tbody>
     </table>
   </div>
@@ -48,7 +51,8 @@
 <section class="card" aria-labelledby="freshness-heading">
   <h2 id="freshness-heading">Freshness</h2>
   {% if freshness.potentially_outdated %}
-  <p class="notice warning"><strong>Potentially Outdated</strong> — your last valid estimate stays visible and confidence drops to <strong>Low</strong>. <a class="btn btn-secondary" href="/readings">Add a reading</a></p>
+  <p class="notice warning"><strong>Potentially Outdated</strong> — your last valid estimate stays visible and confidence drops to <strong>Low</strong>.</p>
+  <div class="freshness-actions"><a class="btn btn-secondary" href="/readings">Add a reading to refresh</a></div>
   {% endif %}
   <p>Last reading: <strong>{{ freshness.latest_reading_date or "—" }}</strong>{% if freshness.days_since_latest_reading is not none %} ({{ freshness.days_since_latest_reading }} days ago){% endif %}; usual gap between readings: {{ freshness.reading_cadence_days }} days.</p>
   <p class="note">{{ freshness.status_label }} — checked on request: no real-time monitoring, no scheduler and no invented actual usage for days you have not recorded.</p>
@@ -75,7 +79,7 @@
 </section>
 {% endif %}
 
-<section class="card" aria-labelledby="history-heading">
+<section class="card history-secondary" aria-labelledby="history-heading">
   <h2 id="history-heading">Forecast history</h2>
   <p class="note">Earlier estimates are kept for reference. They are not actual readings.</p>
   <div class="table-wrap table-wrapper">
