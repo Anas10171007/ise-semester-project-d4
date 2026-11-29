@@ -1,4 +1,4 @@
-# Final Project Report — Household Electricity Consumption Forecasting Application (Pakistan)
+# Final Project Report — ampCAP: Household Electricity Consumption Forecasting Application (Pakistan)
 
 **Deliverable 4.** Document status honestly: `Final_Validated_PRD.md` **not yet human/team-final-validated**; **OQ-01–OQ-24 + G-01–G-12 remain open**; **OQ-25–OQ-36 TA additions decided (D-16–D-31)**; no accuracy/NFR claim beyond measured outputs; no invented facts. **`ADR-009` accepted/ratified.** Full suite `python -m pytest` → **365 passed, 1 warning** (third-party `httpx2`, not project code); see `docs/evidence/test-results.md` + `docs/evidence/pytest-output.txt`.
 
@@ -20,7 +20,9 @@
 - **FR-17** monthly target (`D-16/17/18`; Household-owned; `<200`; `>0`; ≤1 decimal; **`D-29`; `D-28` Recorded to Date; actual; no target-based alerts; no effect on mandatory-200/thresholds/warnings; persists; no history; `ASR-12`**). 
 - **FR-18** printable monthly report (`D-23/24/25/26/27/30`; actual-vs-actual; `not available`; current forecast estimate + confidence + generated + to-date; print-ready `window.print`; no PDF; no storage; zero DB writes). 
 
-**Cross-cutting:** no invented rules/facts; no OCR; no smart-meter; no appliance control; no scheduler; in-app-only; no external notifications; no auth/multi-user; no unverified tariff/protected-status/recovery/bill claims; nothing stores scenario in normal; no scenario contamination. 
+**Cross-cutting:** no invented rules/facts; no OCR; no smart-meter; no appliance control; no scheduler; in-app-only; no external notifications; no auth/multi-user; no unverified tariff/protected-status/recovery/bill claims; nothing stores scenario in normal; no scenario contamination.
+
+**UI Theme:** Meter Amber (Option B) dark slate theme; 64px app header; `ampCAP` wordmark + `Electricity Tracker` tag; single-row navigation with `More ▾` dropdown; app footer strip; card hover lift; button ripple; placeholder shimmer; warning pulse; page-entry fade-in; circular progress ring; empty-state spinner; 44px high-contrast inputs; `@media print` white-paper stylesheet; mobile-responsive (360px).
 
 ---
 
@@ -77,7 +79,9 @@ From `ADR-001`–`ADR-009` + PRD Appendix C + slice revisions:
 
 **Dependencies preserved:** `Reading->Baseline` one-way (no reverse); `Scenario->Forecasting` + `Scenario->Threshold` + `Scenario->Appliance` (no reverse); no `Forecasting->Appliance`; no circular; no cross-module `internal`; no module-table access outside owner; no DB in delivery; no rules in workflows; **app-workflows ADR-008 atomic;** History↔Forecasting via app-workflows not direct; **no external; no scheduler.** 
 
-**`scripts/seed_demo.py`.** `python scripts/seed_demo.py`. no raw SQL. 
+**`scripts/seed_demo.py`.** `python scripts/seed_demo.py`. no raw SQL.
+
+**One-click launchers:** `start.bat` (Windows) and `./start.sh` (Mac/Linux) at the repo root set `APP_DB_PATH` and start uvicorn on `http://127.0.0.1:8000`. Manual: `python -m uvicorn app:app --app-dir delivery-boundary` with `APP_DB_PATH` env var set.
 
 ## 6. Solution Evaluation metrics (CCP §6) — measured, not claimed
 

@@ -46,5 +46,32 @@
 ## G-10
 **Test environment + workload + participants defined for measured automated checks (this env; local SQLite; 20 round-trips; automated walkthrough). Human usability test + representative-participant conditions still TBD/pending; no unverified human claim.** NFR targets accepted by team (PRD Rev 18) but **not claimed met beyond measured outputs above.** 
 
+## Rubric Summary Table (6-Column Format)
+
+| Slice / Requirement | Test Type | Input / Condition | Expected Result | Actual Result | Pass / Fail |
+|---|---|---|---|---|---|
+| Slice 12 / D-29 | BVA | `monthly_target = 0` | Reject (ValueError); target unchanged | Rejected; no change | Pass |
+| Slice 12 / D-29 | BVA | `monthly_target = 0.1` | Accept; target = 0.1 | Accepted; target = 0.1 | Pass |
+| Slice 12 / D-29 | BVA | `monthly_target = 199.9` | Accept; target = 199.9 | Accepted; target = 199.9 | Pass |
+| Slice 12 / D-29 | BVA | `monthly_target = 200` | Reject (strictly below 200) | Rejected | Pass |
+| Slice 12 / D-29 | BVA | `monthly_target = 150.25` | Reject (2 decimals not allowed) | Rejected; target unchanged | Pass |
+| Slice 12 / FR-17 | Functional | target=180.5; reading 1090.25 (opening 1000) | consumed=90.25; remaining=90.25; percent=50.0; label="recorded to date"; no alert | consumed=90.25; remaining=90.25; percent=50.0; no alert | Pass |
+| Slice 09 / BR-05 | Functional | forecast = 200.0 | mandatory_200_met = True; 200 non-removable/disableable | mandatory_200_met = True; 200 protected | Pass |
+| Slice 09 / BR-05 | Functional | forecast = 199.99 | mandatory_200_met = False; 150/170 not triggered | mandatory_200_met = False | Pass |
+| Slice 09 / BR-09 | Negative | forecast = 149.999 | no warning triggered; 150 not met | no warning | Pass |
+| Slice 06 / BR-07(b) | Functional | opening=1000; reading=1200 accepted; reading=150 (strictly lower) | pending_confirmation; not accepted; actual unchanged (200.0) | pending; actual unchanged | Pass |
+| Slice 06 / BR-07(b) | Functional | pending=150; Correct Typo → 1250 | 1250 accepted; pending discarded; original 1200 untouched | 1250 accepted; pending cleared | Pass |
+| Slice 06 / BR-10 | Functional | pending=50; confirm: new_meter=MTR-2, opening=50 | MTR-2 baseline=50; MTR-1=1000 preserved; no cross-meter subtraction | MTR-2=50; MTR-1=1000; old readings intact | Pass |
+| Slice 13 / FR-16 | Functional | empty history | CSV header only: reading_date,recorded_value,forecast_date,forecast_value,billing_cycle | header only; 5 columns | Pass |
+| Slice 13 / FR-16 | Functional | 3 readings + 1 historical forecast | 3 reading rows + 1 forecast row; current excluded; zero mutation | correct rows; zero mutation | Pass |
+| Slice 14 / FR-18 | Functional | Cycle 1=160 actual; Cycle 2=95 to date | delta=-65 actual vs actual; forecast separate; not available for first cycle | delta=-65; forecast separate; not available for first | Pass |
+| Slice 01 | Architecture Conformance | AST/import boundary check | 10 modules; no cross-module internal; no Baseline→Reading; no DB in delivery | 10 modules; zero violations | Pass (15 tests) |
+| Slice 15 | Architecture Conformance | full conformance suite | zero cross-module internal; no forbidden libs; ADR-009 | all clean | Pass |
+| Slice 15 | NFR-01 | 20 reading+forecast round-trips | per-round-trip <5.0s; 95%<5.0s | total 0.3535s; max 0.0208s; 95%<5.0s=True | Pass |
+| Slice 15 | NFR-02 | automated first-time walkthrough | <120s | 0.0526s | Pass (automated; human pending G-10) |
+| Slice 15 | NFR-03 | forecast state inspection | estimate + Low/Medium/High confidence + actual-distinct + not-real-time | all states identified | Pass |
+| Slice 15 | NFR-04 | data integrity across invalid/cycle reset/meter replacement | nothing overwritten; history preserved; separate baselines | preserved; separate baselines; no cross-meter | Pass |
+| Slices 01–16 | Full suite | all 365 tests | 365 passed, 0 failed | 365 passed, 1 warning (third-party httpx2) | Pass |
+
 ## Notes
 No claim beyond executed outputs. No OCR/smart-meter/scheduler/SMS/email/push/auth/unverified-tariff. No scenario contamination. `test-results.md` + `pytest-output.txt`.

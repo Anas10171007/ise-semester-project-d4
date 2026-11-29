@@ -1,4 +1,4 @@
-# Household Electricity Consumption Forecasting Application (Pakistan)
+# ampCAP — Household Electricity Consumption Forecasting Application (Pakistan)
 
 **Deliverable 4 — Modular Monolith.** Residential household bill-payers in Pakistan: understand manually entered meter readings, transparent end-of-cycle **estimates**, uncertainty, the mandatory **200-unit** threshold + configured thresholds, in-app-only warnings, appliance + separate what-if scenarios, verified-only billing, household monthly target, CSV export, printable report.
 
@@ -6,6 +6,10 @@
 
 ## Architecture
 **Modular Monolith** (`ADR-001`): **10 domain modules** under `modules/<name>/` (`README.md`, `published-interface/interface.py`, `internal/`), in-process **published-interface-only** communication, **one shared SQLite DB + logical ownership + ACID**, `application-workflows/` coordination (no rules/data), `delivery-boundary/` presentation (no rules/no DB). No new module; no external service; no auth; no OCR; no smart-meter; no appliance control; no scheduler; in-app-only warnings; no unverified tariff/protected-status/bill claims. **`ADR-001`–`ADR-009`.** **`ADR-009` accepted/ratified:** Python 3.11+ / FastAPI / SQLite / Jinja2 / pytest / raw sqlite3 (no ORM) + working-decision ledger.
+
+## UI Theme
+
+**Meter Amber** (Option B) dark slate theme: `--bg #0b0d0e`, `--card #1a1c1e`, `--accent #d97706`, `--warn #ef4444`, 8px card/button radii, system-font typography, 64px app header, CSS-only animations (card hover lift, button ripple, placeholder shimmer, warning pulse, page-entry fade-in), 44px high-contrast form controls, `@media print` white-paper stylesheet on the monthly report. Mobile-responsive (360px breakpoint, zero horizontal overflow).
 
 ## Local setup (exact)
 Requires **Python 3.11+** (developed/tested on 3.14). 
