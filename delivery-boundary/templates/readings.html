@@ -51,7 +51,7 @@
         <input type="text" id="note" name="note" placeholder="Optional note">
       </div>
       <input type="file" name="bill_image" hidden>
-      <button type="submit">Add reading</button>
+      <button type="submit" class="btn btn-primary btn-ripple">Add reading</button>
       <p class="note">Enter the value and date yourself — no OCR, no extraction and no auto-fill. A lower value will ask for your confirmation first.</p>
     </form>
   </section>
@@ -70,7 +70,7 @@
   </section>
 </div>
 {% else %}
-<section class="card" aria-labelledby="nocycle-heading">
+<section class="card empty-state" aria-labelledby="nocycle-heading">
   <h2 id="nocycle-heading">No active billing cycle</h2>
   <p>Set up a billing cycle and meter baseline first (<a href="/cycles">Billing Cycle Setup</a>), then come back to add readings. No values are invented.</p>
 </section>
