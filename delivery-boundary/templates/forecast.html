@@ -24,7 +24,7 @@
     <span class="badge">Confidence: {{ result.confidence }}</span>
   </div>
   <div class="quick-actions">
-    <a class="btn btn-primary" href="/readings">+ Add New Reading</a>
+    <a class="btn btn-primary btn-ripple" href="/readings">+ Add New Reading</a>
   </div>
   <p class="note">Add more readings over the cycle to sharpen this estimate. A low confidence label never turns off a warning.</p>
   <p class="note forecast-threshold{% if result.relation_to_200 == 'at_or_above_200' %} forecast-warning{% endif %}">Compared with the 200-unit threshold: <strong>{{ result.relation_to_200 }}</strong>. This is not real-time monitoring or a measured total.</p>
@@ -74,7 +74,7 @@
   <h2 id="unavailable-heading">No estimate yet</h2>
   <p><strong>{{ result.reason }}</strong></p>
   <p class="note">{{ result.actionable }}</p>
-  <a class="btn btn-primary" href="/readings">+ Add New Reading</a>
+  <a class="btn btn-primary btn-ripple" href="/readings">+ Add New Reading</a>
   <p class="note">A previous valid estimate stays visible if there is one; no number is invented.</p>
 </section>
 {% endif %}
