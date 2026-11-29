@@ -27,20 +27,20 @@
   <article class="card status-card">
     <h2>Current Cycle Usage</h2>
     {% if usage.status == "available" %}
-      <p class="metric"><strong>{{ usage.consumed_to_date }}</strong> units</p>
+      <p class="metric hero"><strong>{{ usage.consumed_to_date }}</strong> units</p>
       <p class="note">Actual units recorded so far from your Entered Meter Readings{% if state.cycle and state.cycle.cycle_label %} in {{ state.cycle.cycle_label }}{% endif %}.</p>
     {% else %}
       <p class="metric"><strong>—</strong></p>
       <p class="note">No recorded usage yet this cycle — add your first reading to see it here.</p>
     {% endif %}
-    <a class="btn btn-primary" href="/readings">+ Log Meter Reading</a>
+    <a class="btn btn-primary btn-ripple" href="/readings">+ Log Meter Reading</a>
     <p class="hint">Enter the number shown on your meter; nothing is read automatically.</p>
   </article>
 
   <article class="card status-card">
     <h2>End-of-Cycle Forecast Estimate</h2>
     {% if forecast %}
-      <p class="metric"><strong>{{ forecast.end_of_cycle_forecast }}</strong> units</p>
+      <p class="metric hero"><strong>{{ forecast.end_of_cycle_forecast }}</strong> units</p>
       <p><span class="badge">Confidence: {{ forecast.confidence }}</span></p>
     {% else %}
       <p class="metric"><strong>—</strong></p>
@@ -48,7 +48,7 @@
       <p class="note">No estimate available yet.</p>
     {% endif %}
     <p class="hint">Add more readings over the cycle to improve forecast confidence. Low confidence never suppresses a warning, and estimates are not actual usage.</p>
-    <a class="btn btn-secondary" href="/forecast">View Forecast Estimate</a>
+    <a class="btn btn-secondary btn-ripple" href="/forecast">View Forecast Estimate</a>
   </article>
 
   <article class="card status-card">
@@ -60,7 +60,7 @@
       <p class="metric"><strong>All clear</strong></p>
       <p class="note">No threshold warning is active right now.</p>
     {% endif %}
-    <a class="btn btn-secondary" href="/thresholds">Manage Thresholds</a>
+    <a class="btn btn-secondary btn-ripple" href="/thresholds">Manage Thresholds</a>
     <p class="hint">Warnings stay in this app — no texts, emails or push messages.</p>
   </article>
 
@@ -73,7 +73,7 @@
       <p class="metric"><strong>—</strong></p>
       <p class="note">No target set yet. A target is your own goal, separate from the 200-unit warning.</p>
     {% endif %}
-    <a class="btn btn-secondary" href="/target">Set Target</a>
+    <a class="btn btn-secondary btn-ripple" href="/target">Set Target</a>
     <p class="hint">Your target stays saved until you change or remove it.</p>
   </article>
 </section>
@@ -82,11 +82,11 @@
   <h2 id="export-heading">Data Export &amp; Reports</h2>
   <div class="export-grid">
     <div>
-      <a href="/export/history.csv" class="btn btn-secondary">Export History (CSV)</a>
+      <a href="/export/history.csv" class="btn btn-secondary btn-ripple">Export History (CSV)</a>
       <p class="note">Download a spreadsheet (CSV) of all your past meter readings and past forecast estimates across billing cycles (read-only, generated on demand).</p>
     </div>
     <div>
-      <a href="/reports/monthly" class="btn btn-secondary">View Monthly Report</a>
+      <a href="/reports/monthly" class="btn btn-secondary btn-ripple">View Monthly Report</a>
       <p class="note">Open a print-ready summary comparing this cycle's usage with your previous cycle.</p>
     </div>
   </div>
