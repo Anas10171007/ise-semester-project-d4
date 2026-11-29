@@ -26,8 +26,17 @@ python scripts/seed_demo.py
 Populates `data/app.db` (override `APP_DB_PATH`) with realistic Pakistani residential demo data **through `application-workflows/` + published interfaces (no raw SQL)**: completed **Cycle 1 (160 units actual)**, active **Cycle 2**, confirmed **meter replacement** (old-meter history preserved; no cross-meter subtraction), **triggered mandatory 200-unit warning + custom thresholds**, separate **What-If AC reduction scenario**, active **monthly target (<200) with Recorded to Date progress**, **verified vs unverified provider disclosure** (no invented verified tariffs; OQ-01/02/08/13 open), **CSV export readiness**, **printable monthly report readiness**. No background process; no auth. **Smoke test:** `tests/slice_16/test_demo_seeder.py`.
 
 ## Run the app (uvicorn)
+
+### One-click launcher (Windows)
+Double-click **`start.bat`** at the repo root. It sets `APP_DB_PATH` and starts uvicorn. Then open **http://127.0.0.1:8000**.
+
+### One-click launcher (Mac/Linux)
+Run **`./start.sh`** at the repo root. Then open **http://127.0.0.1:8000**.
+
+### Manual
 ```powershell
-uvicorn app:app --app-dir delivery-boundary
+$env:APP_DB_PATH = "<repo-root>\data\app.db"
+python -m uvicorn app:app --app-dir delivery-boundary
 # http://127.0.0.1:8000
 ```
 `GET /` dashboard (initializes SQLite; confirms 10 modules). Routes: `/settings`, `/cycles`, `/readings`, `/forecast`, `/thresholds`, `/appliances`, `/scenarios`, `/guidance`, `/billing`, `/target`, `/export/history.csv`, `/reports/monthly`. 
