@@ -29,7 +29,7 @@
   <h2 id="create-heading">Create a billing cycle</h2>
   <form method="post" action="/cycles" aria-label="Create billing cycle">
     {% include "cycle_fields.html" %}
-    <button type="submit">Create cycle</button>
+    <button type="submit" class="btn btn-primary btn-ripple">Create cycle</button>
     <p class="form-hint">Create starts a planned cycle; dates, meter ID and opening reading are required.</p>
   </form>
 </section>
@@ -38,7 +38,7 @@
   <h2 id="new-cycle-heading">Start a new cycle</h2>
   <form method="post" action="/cycles/start-new" aria-label="Start new billing cycle">
     {% include "cycle_fields.html" %}
-    <button type="submit">Start new cycle</button>
+    <button type="submit" class="btn btn-primary btn-ripple">Start new cycle</button>
     <p class="form-hint">Start new cycle closes the old one and begins fresh.</p>
   </form>
   <p class="note">
