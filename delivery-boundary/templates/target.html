@@ -22,10 +22,10 @@
       <input type="text" id="monthly_target" name="monthly_target" value="{{ target if target is not none else '' }}" placeholder="Your monthly goal">
       <small class="note">Above 0, below 200, up to one decimal. This is not the mandatory 200-unit threshold.</small>
     </div>
-    <button type="submit">Save target</button>
+    <button type="submit" class="btn btn-primary btn-ripple">Save target</button>
   </form>
   <form method="post" action="/target/clear">
-    <button type="submit">Remove target</button>
+    <button type="submit" class="btn btn-secondary btn-ripple">Remove target</button>
     <p class="note">You can change or remove your goal at any time; no past values are kept.</p>
   </form>
 </section>
@@ -37,9 +37,9 @@
     <p class="metric"><strong>no recorded consumption yet</strong></p>
     <p class="note">Target {{ progress.target }}. No alert — this is just your progress.</p>
   {% else %}
-    <p class="metric"><strong>{{ progress.consumed_to_date }}</strong> / {{ progress.target }}</p>
+    <p class="metric hero"><strong>{{ progress.consumed_to_date }}</strong> / {{ progress.target }}</p>
     <p>Recorded to date — actual usage, not a forecast.</p>
-    <p>Remaining: <strong>{{ progress.remaining }}</strong>; percentage used: <strong>{{ progress.percent_used }}%</strong></p>
+    <p>Remaining: <strong>{{ progress.remaining }}</strong>; percentage used: <div class="progress-ring">{{ "%.1f"|format(progress.percent_used) }}%</div></p>
     {% if progress.target_reached_or_exceeded %}<p><strong>Target reached or exceeded</strong>; remaining 0, with no alert.</p>{% endif %}
   {% endif %}
   <p class="note">No alert — this is just your progress.</p>
